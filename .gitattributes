@@ -1,9 +1,23 @@
+# 默认：文本文件在仓库内统一存为 LF，检出到 Windows 时也保持 LF
+# 这样跨平台协作不会因为行尾产生无意义的 diff
+* text=auto eol=lf
 
-# 依赖与构建产物
-node_modules/
-dist/
-dist_portable/
-dist_electron/
+# 明确二进制文件，避免 git 试图转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.woff binary
+*.woff2 binary
+*.wasm binary
+*.exe binary
+*.dll binary
+*.zip binary
+*.zns binary
 
-# 日志
-*.log
+# 这些文件在 Windows 上常用 CRLF，但项目约定统一 LF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
