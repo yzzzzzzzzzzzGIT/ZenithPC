@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "updatedAt": "2026-11-08",
+  "plugins": [
+    {
+      "id": "com.zenithpc.daily-quote",
+      "name": "每日一言",
+      "nameEn": "Daily Quote",
+      "version": "1.0.1",
+      "author": "ZenithPC",
+      "authorId": "zenithpc",
+      "description": "在启动器里显示每日一言，支持从 Hitokoto API 获取随机句子。演示网络白名单与启动器提示的最简插件。",
+      "category": "示例",
+      "official": true,
+      "permissions": [
+        "ui.toast",
+        "network.http:hitokoto.cn"
+      ],
+      "download": "plugins/daily-quote.zns",
+      "sha256": "af1574295dc8fb4803a9015649c25306101429eec3c77cf5ad2176622c2a4241"
+    },
+    {
+      "id": "com.zenithpc.server-status",
+      "name": "服务器状态",
+      "nameEn": "Server Status",
+      "version": "1.0.0",
+      "author": "ZenithPC",
+      "authorId": "zenithpc",
+      "description": "定时查询示例服务器的在线人数，并在启动器内提示。演示 network.http 域名白名单与 ui.toast。",
+      "category": "示例",
+      "official": true,
+      "permissions": [
+        "ui.toast",
+        "network.http:api.mcsrvstat.us"
+      ],
+      "download": "plugins/server-status.zns",
+      "sha256": "9fe6e9e61cd3b345380cb5edf459637c8be900037dfdc0d96feaacaae4b75dc7"
+    },
+    {
+      "id": "com.zenithpc.instance-summary",
+      "name": "实例速览",
+      "nameEn": "Instance Summary",
+      "version": "1.0.0",
+      "author": "ZenithPC",
+      "authorId": "zenithpc",
+      "description": "读取已安装的版本实例，用一条提示汇总数量与名称。演示 launcher.instance.read 只读接口。",
+      "category": "示例",
+      "official": true,
+      "permissions": [
+        "ui.toast",
+        "launcher.instance.read"
+      ],
+      "download": "plugins/instance-summary.zns",
+      "sha256": "2e764adae949ce97ff49c8bc81fb26bc4f529cd0f66ede7d75fd76e390474d57"
+    },
+    {
+      "id": "com.zenithpc.accent-clock",
+      "name": "时段配色",
+      "nameEn": "Accent Clock",
+      "version": "1.0.0",
+      "author": "ZenithPC",
+      "authorId": "zenithpc",
+      "description": "按当前时间段自动切换启动器强调色。演示 ui.setTheme 与 ui.toast。",
+      "category": "示例",
+      "official": true,
+      "permissions": [
+        "ui.toast",
+        "ui.theme"
+      ],
+      "download": "plugins/accent-clock.zns",
+      "sha256": "b3e98ee052aed9792006761f7a412ffe2ee3f52ec88ceeb07fa4c2a5c40a34af"
+    }
+  ]
+}

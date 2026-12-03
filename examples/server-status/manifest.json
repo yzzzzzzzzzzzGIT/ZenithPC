@@ -1,0 +1,14 @@
+{
+  "id": "com.zenithpc.server-status",
+  "name": "服务器状态",
+  "nameEn": "Server Status",
+  "version": "1.0.0",
+  "author": "ZenithPC",
+  "authorId": "zenithpc",
+  "description": "示例插件：定时查询示例服务器的在线人数，并在启动器内弹出提示。演示 network.http 域名白名单与 ui.toast。",
+  "entry": "main.js",
+  "permissions": [
+    "ui.toast",
+    "network.http:api.mcsrvstat.us"
+  ]
+}

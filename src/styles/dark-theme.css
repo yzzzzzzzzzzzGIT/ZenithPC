@@ -1,0 +1,105 @@
+/* ZenithPC Dark Theme Override for WinUIonWeb */
+:root {
+  /* Background */
+  --app-bg: #0a0a0f;
+  --layer-default: rgba(255,255,255,0.06);
+  --layer-on-accent: rgba(255,255,255,0.08);
+  --layer-alt: rgba(255,255,255,0.04);
+  --layer-on-accent-alt: rgba(255,255,255,0.05);
+
+  /* Acrylic */
+  --flyout-bg: rgba(20, 20, 30, 0.92);
+  --AcrylicInAppFillColorDefaultBrush: rgba(20, 20, 30, 0.92);
+  --ToolTipBackgroundBrush: rgba(20, 20, 30, 0.95);
+
+  /* Cards */
+  --card-bg: rgba(255,255,255,0.05);
+  --card-stroke: rgba(255,255,255,0.08);
+  --card-bg-secondary: rgba(255,255,255,0.03);
+
+  /* Stroke */
+  --stroke-surface-flyout: rgba(255,255,255,0.08);
+  --stroke-divider: rgba(255,255,255,0.06);
+  --ctrl-border-rest: rgba(255,255,255,0.1);
+  --ctrl-border: rgba(255,255,255,0.12);
+  --ctrl-border-accent: rgba(255,255,255,0.15);
+  --accent-border: rgba(255,255,255,0.2);
+
+  /* Text */
+  --TextFillColorPrimaryBrush: #ffffff;
+  --TextFillColorSecondaryBrush: rgba(255,255,255,0.7);
+  --TextFillColorTertiaryBrush: rgba(255,255,255,0.5);
+  --TextFillColorDisabledBrush: rgba(255,255,255,0.3);
+
+  /* Accent */
+  --AccentColorBrush: #4C8BF5;
+  --AccentBrushLight: #6ba1ff;
+  --AccentBrushDark: #3a7be0;
+  --AccentOnLayerAccentBrush: #4C8BF5;
+
+  /* Base */
+  --LayerFillColorDefaultBrush: rgba(255,255,255,0.05);
+  --LayerFillColorAltBrush: rgba(255,255,255,0.03);
+  --LayerOnAccentFillColorSecondaryBrush: rgba(76, 139, 245, 0.15);
+  --LayerOnAccentFillColorTertiaryBrush: rgba(76, 139, 245, 0.1);
+  --LayerOnAccentFillColorDisabledBrush: rgba(76, 139, 245, 0.06);
+
+  /* Input */
+  --TextAreaFillBrush: rgba(255,255,255,0.06);
+  --TextAreaStrokeBrush: rgba(255,255,255,0.12);
+  --TextAreaFillHoverBrush: rgba(255,255,255,0.08);
+  --TextAreaFillPressedBrush: rgba(255,255,255,0.04);
+  --TextAreaFillDisabledBrush: rgba(255,255,255,0.03);
+  --TextAreaStrokeDisabledBrush: rgba(255,255,255,0.08);
+  --InputBorderBrush: rgba(255,255,255,0.15);
+  --InputBorderBrushPointerOver: rgba(255,255,255,0.3);
+  --InputBorderBrushFocused: #4C8BF5;
+  --InputBorderBrushFocusedPointerOver: #6ba1ff;
+
+  /* Button */
+  --ButtonBackgroundBrush: rgba(255,255,255,0.06);
+  --ButtonBackgroundBrushPointerOver: rgba(255,255,255,0.1);
+  --ButtonBackgroundBrushPressed: rgba(255,255,255,0.15);
+  --ButtonBackgroundBrushDisabled: rgba(255,255,255,0.03);
+  --ButtonBorderBrush: rgba(255,255,255,0.1);
+  --ButtonBorderBrushPointerOver: rgba(255,255,255,0.15);
+  --ButtonBorderBrushPressed: rgba(255,255,255,0.2);
+
+  /* Toggle */
+  --ToggleSwitchFillOffBrush: rgba(255,255,255,0.25);
+  --ToggleSwitchFillOnBrush: #4C8BF5;
+  --ToggleSwitchStrokeOffBrush: rgba(255,255,255,0.15);
+  --ToggleSwitchStrokeOnBrush: transparent;
+  --ToggleSwitchKnobFillOffBrush: rgba(255,255,255,0.7);
+  --ToggleSwitchKnobFillOnBrush: #ffffff;
+
+  /* Slider */
+  --SliderTrackControlBackgroundOffBrush: rgba(255,255,255,0.15);
+  --SliderTrackControlBackgroundOnBrush: #4C8BF5;
+  --SliderThumbBackgroundBrush: #ffffff;
+  --SliderThumbBorderBrush: rgba(255,255,255,0.3);
+
+  /* Scrollbar */
+  --ScrollViewerScrollBarThresholdBracketWidth: 4px;
+
+  /* List */
+  --ListAccentLowBrush: rgba(76, 139, 245, 0.08);
+  --ListAccentMediumBrush: rgba(76, 139, 255, 0.15);
+  --ListAccentHighBrush: rgba(76, 139, 255, 0.25);
+}
+
+/* Dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.15);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,0.25);
+}

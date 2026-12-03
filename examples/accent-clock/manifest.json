@@ -1,0 +1,14 @@
+{
+  "id": "com.zenithpc.accent-clock",
+  "name": "时段配色",
+  "nameEn": "Accent Clock",
+  "version": "1.0.0",
+  "author": "ZenithPC",
+  "authorId": "zenithpc",
+  "description": "示例插件：按当前时间段自动切换启动器强调色。演示 ui.setTheme 与 ui.toast。",
+  "entry": "main.js",
+  "permissions": [
+    "ui.toast",
+    "ui.theme"
+  ]
+}

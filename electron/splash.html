@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'" />
+  <title>ZenithPC</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: "Microsoft YaHei UI", "Segoe UI", "Microsoft YaHei", sans-serif;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-app-region: drag;
+    }
+
+    .card {
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--splash-text, #1E2028);
+      background: var(--splash-bg, #F4F5F8);
+      border: 1px solid var(--splash-border, #D6DAE3);
+      box-shadow: 0 20px 55px var(--splash-shadow, rgba(0, 0, 0, 0.15));
+    }
+
+    .logo {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+    }
+
+    .title {
+      margin-top: 12px;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .subtitle {
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: var(--splash-subtext, #5A6070);
+    }
+
+    .progress {
+      margin-top: 18px;
+      width: 150px;
+      height: 4px;
+      border-radius: 3px;
+      background: var(--splash-surface-alt, #EDEFF4);
+      overflow: hidden;
+    }
+
+    .progress span {
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--splash-accent, #3A78E0);
+      animation: slide 1.25s ease-in-out infinite;
+    }
+
+    @keyframes slide {
+      0%   { transform: translateX(-110%); }
+      100% { transform: translateX(310%); }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img class="logo" src="../Assets/logo.png" alt="ZenithPC" onerror="this.style.visibility='hidden'" />
+    <div class="title">ZenithPC</div>
+    <div class="subtitle">正在准备启动器…</div>
+    <div class="progress"><span></span></div>
+  </div>
+  <script>
+    try {
+      const params = new URLSearchParams(location.search)
+      const themeStr = params.get('theme')
+      if (themeStr) {
+        const theme = JSON.parse(themeStr)
+        const root = document.documentElement.style
+        if (theme.background) root.setProperty('--splash-bg', theme.background)
+        if (theme.text) root.setProperty('--splash-text', theme.text)
+        if (theme.textMuted) root.setProperty('--splash-subtext', theme.textMuted)
+        if (theme.surfaceAlt) root.setProperty('--splash-surface-alt', theme.surfaceAlt)
+        if (theme.border) root.setProperty('--splash-border', theme.border)
+        if (theme.accent) root.setProperty('--splash-accent', theme.accent)
+        if (theme.shadow) root.setProperty('--splash-shadow', theme.shadow)
+      }
+    } catch (e) {}
+  </script>
+</body>
+</html>

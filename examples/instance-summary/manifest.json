@@ -1,0 +1,14 @@
+{
+  "id": "com.zenithpc.instance-summary",
+  "name": "实例速览",
+  "nameEn": "Instance Summary",
+  "version": "1.0.0",
+  "author": "ZenithPC",
+  "authorId": "zenithpc",
+  "description": "示例插件：读取已安装的版本实例，并用一条提示汇总数量与名称。演示 launcher.instance.read 与 ui.toast。",
+  "entry": "main.js",
+  "permissions": [
+    "ui.toast",
+    "launcher.instance.read"
+  ]
+}
