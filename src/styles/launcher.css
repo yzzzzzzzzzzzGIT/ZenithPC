@@ -870,8 +870,7 @@ html.frost-mode .download-dock {
   backdrop-filter: blur(26px) saturate(1.35);
 }
 
-/* ================= 液态玻璃 Liquid Glass =================
- * 由主题 window.effect: liquid 启用（内置「液态玻璃」主题）。
+/* ================= 液态玻璃 Liquid Glass ================= * 由主题 window.effect: liquid 启用（内置「液态玻璃」主题）。
  * 视觉参数对齐 Atrium 的 Liquid 预设（glass.hlsl）：
  *   transparency 0.95 / blur 0.5 / Edge 24px / Refract 30 / Dispersion 0.3
  *   Highlight 0.8 / Shadow 0.3 / 色调白
@@ -901,7 +900,10 @@ html.liquid-mode .lg-ambient {
   display: block;
   position: absolute;
   inset: -10%;
-  z-index: 2;
+  /* 环境光是透镜背景，必须压在所有控件之下：
+     以前 z-index: 2 会盖住右下角下载按钮（fub 的 z-index 只有 50，
+     但它在 .download-dock 的层叠上下文里，环境光却是 .window 的子层） */
+  z-index: 0;
   pointer-events: none;
   opacity: .30;
   background:
@@ -1046,7 +1048,6 @@ html.liquid-mode .content {
 html.liquid-mode .card,
 html.liquid-mode .modal,
 html.liquid-mode .dock-panel,
-html.liquid-mode .download-dock,
 html.liquid-mode .combobox .menu {
   position: relative;
   /* 中心保持通透（Atrium 透明度 0.95），外加一层薄着色保证浅色文字可读 */
@@ -1076,8 +1077,7 @@ html.liquid-mode .combobox .menu {
 /* 1px 镜面描边：上缘最亮、左右居中、下缘微亮，替代原先的彩色 conic 环 */
 html.liquid-mode .card::before,
 html.liquid-mode .modal::before,
-html.liquid-mode .dock-panel::before,
-html.liquid-mode .download-dock::before {
+html.liquid-mode .dock-panel::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -1102,8 +1102,7 @@ html.liquid-mode .download-dock::before {
 /* 顶部薄纱：一束来自上方的天光，静静铺在玻璃上沿 */
 html.liquid-mode .card::after,
 html.liquid-mode .modal::after,
-html.liquid-mode .dock-panel::after,
-html.liquid-mode .download-dock::after {
+html.liquid-mode .dock-panel::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -1204,8 +1203,7 @@ html.liquid-mode .segmented {
 html.liquid-mode .navbtn {
   border-radius: 14px;
   transition: background .22s ease, transform .24s cubic-bezier(.22, 1, .36, 1);
-}
-html.liquid-mode .navbtn:hover { transform: translateX(2px) scale(1.015); }
+}html.liquid-mode .navbtn:hover { transform: translateX(2px) scale(1.015); }
 html.liquid-mode .navbtn .icon {
   transition: transform .24s cubic-bezier(.4, 0, .2, 1), filter .3s ease;
 }
@@ -1317,7 +1315,6 @@ html.liquid-mode .vnav {
   html.liquid-mode .card::after,
   html.liquid-mode .modal::after,
   html.liquid-mode .dock-panel::after,
-  html.liquid-mode .download-dock::after,
   html.liquid-mode .nav-indicator::after,
   html.liquid-mode .lg-ambient { animation: none; }
 }

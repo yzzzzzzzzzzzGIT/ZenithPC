@@ -100,11 +100,20 @@ export class VersionService {
 
   async getInstalledVersions() {
     const versions = []
-    try {
-      const versionDirs = await fs.readdir(GamePaths.VersionsRoot, { withFileTypes: true })
+    // 扫描全部游戏目录（主用 / 备用 / 用户自建），同一版本 id 只保留第一处
+    const seen = new Set()
+    for (const root of GamePaths.GameDirs) {
+      const versionsRoot = path.join(root.path, 'versions')
+      let versionDirs = []
+      try {
+        versionDirs = await fs.readdir(versionsRoot, { withFileTypes: true })
+      } catch {
+        continue // 目录不存在
+      }
       for (const dir of versionDirs) {
         if (!dir.isDirectory()) continue
-        const jsonPath = GamePaths.VersionJsonPath(dir.name)
+        if (seen.has(dir.name)) continue
+        const jsonPath = path.join(versionsRoot, dir.name, `${dir.name}.json`)
         let data
         try {
           const content = await fs.readFile(jsonPath, 'utf-8')
@@ -117,7 +126,7 @@ export class VersionService {
         // 安装 Forge / OptiFine 时会自动补一份原版作为其父版本，
         // 该原版带依赖标记，不应出现在用户的「已安装版本」列表中。
         try {
-          await fs.access(path.join(GamePaths.VersionDir(dir.name), DEP_FLAG))
+          await fs.access(path.join(versionsRoot, dir.name, DEP_FLAG))
           continue
         } catch {
           /* 无标记，正常收录 */
@@ -128,21 +137,26 @@ export class VersionService {
         //  - 属于继承版本（Fabric/Forge 等 loader，本体 jar 由父版本提供）
         let hasJar = false
         try {
-          await fs.access(GamePaths.VersionJarPath(dir.name))
+          await fs.access(path.join(versionsRoot, dir.name, `${dir.name}.jar`))
           hasJar = true
         } catch {
           hasJar = false
         }
         if (!hasJar && !data.inheritsFrom) continue
 
+        seen.add(dir.name)
         versions.push({
           id: dir.name,
           type: data.type || 'release',
           time: data.time,
-          releaseTime: data.releaseTime
+          releaseTime: data.releaseTime,
+          // 该版本实际所在游戏目录（多目录时用于面板上标注与小箭头定位）
+          rootId: root.id,
+          rootPath: root.path,
+          rootRole: root.role
         })
       }
-    } catch { /* 目录不存在 */ }
+    }
     return versions.sort((a, b) => new Date(b.time) - new Date(a.time))
   }
 }

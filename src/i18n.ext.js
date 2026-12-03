@@ -6,6 +6,7 @@
 export const zhExt = {
   /* ---------------- 导航 ---------------- */
   'nav.toolbox': '工具箱',
+  'nav.instances': '实例',
   'nav.lab': '实验室',
   'nav.mp': '联机',
   'nav.ai': 'AI 助手',
@@ -146,10 +147,11 @@ export const zhExt = {
   'toolbox.failed': '操作失败',
 
   /* ---------------- 工具箱 ---------------- */
-  'toolbox.title': '工具箱',
-  'toolbox.subtitle': '实例、备份、崩溃、服务器、整合包、Java 与启动器更新',
+  'toolbox.title': '实例',
+  'toolbox.subtitle': '版本实例、备份、崩溃、服务器、整合包与 Java',
   'toolbox.tab.modhealth': '模组体检',
   'toolbox.tab.instances': '实例管理',
+  'toolbox.tab.dirs': '游戏目录',
   /* 模组体检 */
   'modhealth.title': '模组体检',
   'modhealth.defaultMc': '（默认 .minecraft）',
@@ -321,6 +323,17 @@ export const zhExt = {
 
   /* Java 管理 */
   'java.detected': '已检测到的 Java',
+  'gameDirs.hint': '主用目录默认是启动器目录下的 .minecraft，备用目录是 %APPDATA%\.minecraft。可以继续添加其他游戏目录，主页的版本列表会按目录分树展示。',
+  'gameDirs.primary': '主用',
+  'gameDirs.secondary': '备用',
+  'gameDirs.custom': '自定义',
+  'gameDirs.inUse': '当前使用',
+  'gameDirs.count': '{n} 个版本',
+  'java.pickFile': '手动选择',
+  'java.invalidFile': '只能选择 java.exe 或 javaw.exe',
+  'java.autoScanHint': '自动扫描全部已安装的 Java（只识别 java.exe / javaw.exe），并按每个主版本自动挑选最合适的一个。',
+  'java.currentIs': '当前使用的 Java：{path}',
+  'java.currentAuto': '当前为自动选择：启动时会按游戏版本自动匹配最合适的 Java。',
   'java.version': '版本',
   'java.path': '路径',
   'java.ensure': '自动下载安装',
@@ -328,6 +341,7 @@ export const zhExt = {
   'java.installed': '安装完成',
   'java.major': '所需大版本',
   'java.select': '设为当前 Java',
+  'java.autoPicked': '自动选用',
   'java.selected': '已切换',
   'java.none': '未检测到可用的 Java',
   'java.hint': '未手动指定时，启动器会自动匹配最合适的 Java。',
@@ -572,6 +586,7 @@ export const zhExt = {
 
 export const enExt = {
   'nav.toolbox': 'Toolbox',
+  'nav.instances': 'Instances',
   'nav.lab': 'Lab',
   'nav.mp': 'Multiplayer',
   'nav.ai': 'AI Assistant',
@@ -689,10 +704,11 @@ export const enExt = {
   'toolbox.success': 'Done',
   'toolbox.failed': 'Failed',
 
-  'toolbox.title': 'Toolbox',
-  'toolbox.subtitle': 'Instances, backups, crashes, servers, modpacks, Java and launcher updates',
+  'toolbox.title': 'Instances',
+  'toolbox.subtitle': 'Instances, backups, crashes, servers, modpacks and Java',
   'toolbox.tab.modhealth': 'Mod Health',
   'toolbox.tab.instances': 'Instances',
+  'toolbox.tab.dirs': 'Game folders',
   /* Mod health */
   'modhealth.title': 'Mod Health Check',
   'modhealth.defaultMc': '(default .minecraft)',
@@ -858,6 +874,17 @@ export const enExt = {
   'modpack.hint': 'Supports Modrinth (modrinth.index.json), CurseForge (manifest.json) and plain modpack zips.',
 
   'java.detected': 'Detected Java',
+  'gameDirs.hint': 'The primary folder is .minecraft next to the launcher; the secondary is %APPDATA%\.minecraft. Add more folders as needed — versions are grouped by folder on the home page.',
+  'gameDirs.primary': 'Primary',
+  'gameDirs.secondary': 'Secondary',
+  'gameDirs.custom': 'Custom',
+  'gameDirs.inUse': 'In use',
+  'gameDirs.count': '{n} versions',
+  'java.pickFile': 'Pick manually',
+  'java.invalidFile': 'Only java.exe or javaw.exe can be selected',
+  'java.autoScanHint': 'Scans every installed Java (java.exe / javaw.exe only) and picks the best match for each major version automatically.',
+  'java.currentIs': 'Current Java: {path}',
+  'java.currentAuto': 'Automatic: the launcher matches the right Java to each game version.',
   'java.version': 'Version',
   'java.path': 'Path',
   'java.ensure': 'Download & install',
@@ -865,6 +892,7 @@ export const enExt = {
   'java.installed': 'Installed',
   'java.major': 'Required major',
   'java.select': 'Use this Java',
+  'java.autoPicked': 'Automatic',
   'java.selected': 'Switched',
   'java.none': 'No usable Java found',
   'java.hint': 'If not set manually, the launcher picks the most suitable Java automatically.',

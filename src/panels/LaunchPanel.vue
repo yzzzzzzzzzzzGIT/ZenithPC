@@ -1,40 +1,77 @@
 <template>
   <div class="panel-launch">
-    <!-- 左：已安装版本列表 -->
+    <!-- 左：游戏目录树（主用 / 备用 / 自定义，可展开收起） -->
     <div class="col-versions">
-      <button class="btn" style="margin-bottom:10px" @click="refresh">{{ t('launch.refreshInstalled') }}</button>
+      <div class="col-head">
+        <div class="col-title">{{ t('launch.gameDirs') }}</div>
+        <div class="col-actions">
+          <button class="btn ghost tiny" :title="t('launch.addDir')" @click="addDir">＋</button>
+          <button class="btn ghost tiny" :title="t('launch.refreshInstalled')" @click="refresh">⟳</button>
+        </div>
+      </div>
+
       <div class="listbox version-list">
-        <div
-          v-for="v in store.versions"
-          :key="v.id"
-          class="listbox-item"
-          :class="{ selected: v.id === store.selectedVersionId }"
-          @click="store.selectedVersionId = v.id"
-        >
-          <div class="version-row">
-            <img class="version-icon" :src="IMG.grass" alt="" />
-            <div class="version-meta">
-              <div class="version-name ellipsis">{{ v.id }}</div>
-              <div class="version-tags">
-                <span class="badge">{{ editionLabel(v.type) }}</span>
-                <span v-if="loaderOf(v.id)" class="badge accent">{{ loaderOf(v.id) }}</span>
+        <div v-for="root in roots" :key="root.id" class="dir-group">
+          <!-- 目录行：小箭头 + 名称 + 版本数 -->
+          <div class="dir-row" :class="{ active: root.active }" @click="toggleDir(root.id)">
+            <span class="dir-caret" :class="{ open: isOpen(root.id) }">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 5l7 7-7 7" />
+              </svg>
+            </span>
+            <span class="dir-name ellipsis">{{ rootLabel(root) }}</span>
+            <span class="badge">{{ root.versions || 0 }}</span>
+            <span class="dir-tools">
+              <button class="mini" :title="t('launch.openDir')" @click.stop="openRoot(root)">↗</button>
+              <button
+                v-if="root.role === 'custom'"
+                class="mini"
+                :title="t('launch.removeDir')"
+                @click.stop="removeRoot(root)"
+              >✕</button>
+            </span>
+          </div>
+
+          <!-- 该目录下的已安装版本 -->
+          <transition name="fade">
+            <div v-if="isOpen(root.id)" class="dir-versions">
+              <div
+                v-for="v in versionsOf(root.id)"
+                :key="root.id + ':' + v.id"
+                class="listbox-item version-row"
+                :class="{ selected: v.id === store.selectedVersionId && root.id === selectedRootId }"
+                @click="pickVersion(root, v)"
+              >
+                <img class="version-icon" :src="IMG.grass" alt="" />
+                <div class="version-meta">
+                  <div class="version-name ellipsis">{{ v.id }}</div>
+                  <div class="version-tags">
+                    <span class="badge">{{ editionLabel(v.type) }}</span>
+                    <span v-if="loaderOf(v.id)" class="badge accent">{{ loaderOf(v.id) }}</span>
+                  </div>
+                </div>
+              </div>
+              <div v-if="!versionsOf(root.id).length" class="empty-hint muted">
+                {{ t('launch.noVersions') }}
               </div>
             </div>
-          </div>
+          </transition>
         </div>
-        <div v-if="!store.versions.length" class="empty-hint muted">{{ t('launch.noVersions') }}</div>
+
+        <div v-if="!roots.length" class="empty-hint muted">{{ t('launch.noVersions') }}</div>
       </div>
     </div>
 
     <div class="col-gap"></div>
 
-    <!-- 右：启动卡片 -->
+    <!-- 右：启动卡片（宽度只够放下全部按钮，不换行） -->
     <div class="card col-main">
       <div class="title-xl">{{ t('launch.title') }}</div>
 
       <!-- 玩家卡片（PCL 风格带头像耳朵） -->
       <div class="player-card">
-        <SkinHead :skin="currentSkin" :size="64" :model="skinModel" />
+        <SkinHead :skin="currentSkin" :size="56" :model="skinModel" />
         <div class="player-info">
           <div class="player-name ellipsis">{{ store.account.playerName || 'Player' }}</div>
           <div class="player-label muted">{{ accountLabel(store.account.source) }}</div>
@@ -45,7 +82,7 @@
         {{ launching ? t('launch.launching') : t('launch.start') }}
       </button>
 
-      <!-- 进度 + 五阶段 -->
+      <!-- 进度 + 阶段 -->
       <div class="progress-wrap">
         <div class="progressbar thick"><span :style="{ width: progress + '%' }"></span></div>
         <div class="progress-meta">
@@ -53,12 +90,7 @@
           <span class="muted">{{ progress }}%</span>
         </div>
         <div class="stage-list">
-          <div
-            v-for="(st, i) in stages"
-            :key="st.id"
-            class="stage-item"
-            :class="stageClass(i)"
-          >
+          <div v-for="(st, i) in stages" :key="st.id" class="stage-item" :class="stageClass(i)">
             <span class="stage-dot">
               <template v-if="stageClass(i) === 'done'">✓</template>
               <template v-else-if="stageClass(i) === 'failed'">!</template>
@@ -70,7 +102,7 @@
         </div>
       </div>
 
-      <div class="muted" style="margin:24px 0 8px">{{ t('launch.versionMgmt') }}</div>
+      <div class="muted section-label">{{ t('launch.versionMgmt') }}</div>
 
       <div v-if="!confirmDelete" class="actions">
         <button class="btn" :disabled="!selected" @click="confirmDelete = true">{{ t('launch.deleteVersion') }}</button>
@@ -128,7 +160,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onActivated, onBeforeUnmount } from 'vue'
+import { ref, computed, reactive, onMounted, onActivated, onBeforeUnmount } from 'vue'
 import { store, accountLabel } from '../store/index.js'
 import { t } from '../i18n.js'
 import { IMG } from '../assets.js'
@@ -143,6 +175,86 @@ const failed = ref(false)
 const confirmDelete = ref(false)
 let unsubscribe = null
 let resetTimer = null
+
+/* ---------------- 游戏目录树 ---------------- */
+/** 目录列表：主用 / 备用 / 自定义（来自主进程 GamePaths） */
+const roots = ref([])
+/** 展开状态：id -> bool（默认全部展开） */
+const openSet = reactive(new Set())
+/** 当前选中的版本属于哪个目录（选中态只高亮同一目录下那一项） */
+const selectedRootId = ref('')
+
+function isOpen(id) {
+  return openSet.has(id)
+}
+function toggleDir(id) {
+  if (openSet.has(id)) openSet.delete(id)
+  else openSet.add(id)
+}
+function versionsOf(rootId) {
+  return store.versions.filter((v) => (v.rootId || roots.value[0]?.id || '') === rootId)
+}
+function rootLabel(root) {
+  if (root.role === 'primary') return t('launch.dirPrimary')
+  if (root.role === 'secondary') return t('launch.dirSecondary')
+  return root.name || root.path
+}
+
+async function loadRoots() {
+  try {
+    roots.value = (await window.electronAPI?.listGameRoots?.()) || []
+  } catch {
+    roots.value = []
+  }
+  // 首次加载全部展开；新添加的目录也默认展开
+  for (const r of roots.value) {
+    if (!openSet.has(r.id) && openSet.size < 50) openSet.add(r.id)
+  }
+}
+
+async function addDir() {
+  try {
+    const dir = await window.electronAPI?.openDirectoryPicker?.()
+    const path = Array.isArray(dir) ? dir[0] : dir
+    if (!path) return
+    const res = await window.electronAPI?.addGameRoot?.({ path })
+    if (res && res.success === false) {
+      status.value = res.error || t('launch.addDirFailed')
+      return
+    }
+    openSet.delete('')
+    await loadRoots()
+    await refresh()
+    status.value = t('launch.addDirDone')
+  } catch (e) {
+    status.value = String(e?.message || e)
+  }
+}
+async function removeRoot(root) {
+  if (!window.confirm(t('launch.removeDirConfirm', { name: rootLabel(root) }))) return
+  try {
+    const res = await window.electronAPI?.removeGameRoot?.(root.id)
+    if (res && res.success === false) {
+      status.value = res.error || ''
+      return
+    }
+    await loadRoots()
+    await refresh()
+  } catch (e) {
+    status.value = String(e?.message || e)
+  }
+}
+async function openRoot(root) {
+  try {
+    await window.electronAPI?.openGameRoot?.(root.id)
+  } catch { /* 忽略 */ }
+}
+
+function pickVersion(root, v) {
+  store.selectedVersionId = v.id
+  selectedRootId.value = root.id
+  window.electronAPI?.setActiveGameRoot?.(root.id).catch?.(() => {})
+}
 
 /* ---------------- 报错弹窗 ---------------- */
 const errorVisible = ref(false)
@@ -161,7 +273,7 @@ const currentSkin = computed(() => {
 })
 const skinModel = computed(() => store.settings.offlineSkinModel || 'classic')
 
-/* ---------------- 五阶段 ---------------- */
+/* ---------------- 阶段 ---------------- */
 const stages = computed(() => [
   { id: 'login', label: t('launch.stage.login') },
   { id: 'files', label: t('launch.stage.files') },
@@ -171,11 +283,7 @@ const stages = computed(() => [
   { id: 'window', label: t('launch.stage.window') }
 ])
 
-const statusText = computed(() => {
-  if (failed.value) return t('launch.failed')
-  if (launching.value) return status.value
-  return status.value
-})
+const statusText = computed(() => (failed.value ? t('launch.failed') : status.value))
 
 function stageClass(i) {
   if (failed.value && i === activeStage.value) return 'failed'
@@ -203,6 +311,7 @@ function loaderOf(id) {
 async function refresh() {
   if (!window.electronAPI?.getInstalledVersions) return
   try {
+    await loadRoots()
     const list = await window.electronAPI.getInstalledVersions()
     const next = Array.isArray(list) ? list : []
     // 若版本列表内容没变，就不要替换数组引用 ——
@@ -218,6 +327,9 @@ async function refresh() {
     if (store.selectedVersionId && !store.versions.some((v) => v.id === store.selectedVersionId)) {
       store.selectedVersionId = store.versions[0]?.id || ''
     }
+    // 选中项的归属目录
+    const hit = store.versions.find((v) => v.id === store.selectedVersionId)
+    if (hit?.rootId) selectedRootId.value = hit.rootId
   } catch (e) {
     status.value = String(e?.message || e)
   }
@@ -243,14 +355,15 @@ async function launch() {
 
   try {
     const res = await window.electronAPI.launchGame(selected.value.id, {
-      playerName: store.account.playerName
+      playerName: store.account.playerName,
+      // 多游戏目录：告诉主进程这份版本属于哪个目录
+      rootId: selected.value.rootId || selectedRootId.value || ''
     })
     if (res?.success) {
       stageDone.value = stages.value.length
       activeStage.value = -1
       progress.value = 100
       status.value = t('launch.started')
-      // 启动成功后进度条归零（任务栏由后端清理）
       resetTimer = setTimeout(() => {
         progress.value = 0
         stageDone.value = -1
@@ -378,7 +491,6 @@ onMounted(async () => {
         return
       }
       if (msg.done) {
-        // 阶段全部完成（进度归零由 launch() 的定时器负责）
         if (idx >= stages.value.length || idx >= 5) {
           stageDone.value = stages.value.length
           activeStage.value = -1
@@ -406,54 +518,103 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* 两栏布局：右栏只占「刚好放下全部按钮」的宽度，其余全部留给左侧版本选择；
+   两栏都用 fr 单位，窗口拉伸时按比例同时缩放（不会只有右栏变大）。 */
 .panel-launch {
   height: 100%;
   display: grid;
-  grid-template-columns: 280px 16px 1fr;
+  grid-template-columns: minmax(240px, 1.7fr) 16px minmax(300px, 1fr);
+  gap: 0;
+  overflow: hidden;
 }
 .col-versions {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
 }
-.version-list { flex: 1; }
-.version-row {
+.col-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  margin-bottom: 8px;
 }
+.col-title { font-size: 13px; font-weight: 600; }
+.col-actions { display: flex; gap: 4px; }
+.btn.tiny { font-size: 12px; padding: 3px 8px; }
+.version-list { flex: 1; overflow-y: auto; }
+
+/* ---------- 游戏目录树 ---------- */
+.dir-group { margin-bottom: 4px; }
+.dir-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background .12s ease;
+}
+.dir-row:hover { background: var(--accent-soft); }
+.dir-row.active { background: var(--accent-soft); }
+.dir-caret {
+  display: inline-flex;
+  flex: 0 0 auto;
+  transition: transform .16s ease;
+  opacity: .7;
+}
+.dir-caret.open { transform: rotate(90deg); }
+.dir-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; }
+.dir-tools { display: flex; gap: 4px; flex: 0 0 auto; }
+.dir-tools .mini {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1;
+  padding: 2px 5px;
+  cursor: pointer;
+}
+.dir-tools .mini:hover { border-color: var(--accent); color: var(--accent); }
+.dir-versions { padding-left: 14px; }
+.dir-versions .listbox-item { padding: 6px 8px; }
+
+.version-row { display: flex; align-items: center; gap: 8px; }
 .version-icon { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
 .version-meta { min-width: 0; }
 .version-name { font-weight: 600; font-size: 13px; }
 .version-tags { display: flex; gap: 6px; margin-top: 3px; }
-.empty-hint { padding: 16px 10px; font-size: 12px; }
+.empty-hint { padding: 10px; font-size: 12px; }
 
 .col-main {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 .player-card {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   background: var(--surface-alt);
   border-radius: 12px;
-  padding: 16px;
-  margin: 4px 0 20px;
+  padding: 14px;
+  margin: 4px 0 18px;
 }
 .player-info { min-width: 0; }
-.player-name { font-size: 18px; font-weight: 600; }
+.player-name { font-size: 17px; font-weight: 600; }
 .player-label { font-size: 12px; margin-top: 4px; }
 
 .launch-btn {
-  margin-top: 6px;
-  padding: 13px 0;
-  font-size: 16px;
+  margin-top: 4px;
+  padding: 12px 0;
+  font-size: 15px;
   width: 100%;
 }
 
-.progress-wrap { margin-top: 18px; }
+.progress-wrap { margin-top: 16px; }
 .progress-meta {
   display: flex;
   justify-content: space-between;
@@ -463,7 +624,15 @@ onBeforeUnmount(() => {
 }
 .stage-spin { margin-left: auto; width: 14px; height: 14px; }
 
-.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.section-label { margin: 20px 0 8px; }
+/* 按钮排布：按 2×2 固定，保证在右栏最小宽度下也不换行、不把卡片撑高 */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.actions .btn { width: 100%; padding: 8px 6px; font-size: 12.5px; min-width: 0; }
+.actions .btn .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .confirm-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
 .status { margin-top: 12px; font-size: 12px; word-break: break-all; }
 

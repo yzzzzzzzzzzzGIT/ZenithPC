@@ -127,13 +127,13 @@ function revealMainWindow() {
   }, wait)
 }
 
-/* ---------------- 主窗口（对应原版无边框窗口 1060x720） ---------------- */
+/* ---------------- 主窗口（对应原版无边框窗口 1280x840） ---------------- */
 function createMainWindow() {
   mainWindow = new BrowserWindow({
-    width: 1060,
-    height: 720,
-    minWidth: 880,
-    minHeight: 560,
+    width: 1280,
+    height: 840,
+    minWidth: 1020,
+    minHeight: 620,
     frame: false,
     // Windows 11 亚克力（桌面模糊）需要非透明窗口 + 完全透明底色，
     // transparent:true 时 DWM 会忽略背景材质，导致只能透桌面却不模糊。

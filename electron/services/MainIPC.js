@@ -1,4 +1,5 @@
 import path from 'path'
+import fsSync from 'fs'
 import { BrowserWindow, shell, app, dialog } from 'electron'
 import LauncherSettings from './LauncherSettings.js'
 import { GamePaths } from './GamePaths.js'
@@ -35,15 +36,11 @@ export class MainIPC {
 
     // 应用用户自定义的游戏目录与版本隔离设置
     GamePaths.setMinecraftRoot(this.settings.minecraftRoot)
+    GamePaths.setGameDirs(this.settings.gameDirs)
     GamePaths.setVersionIsolation(this.settings.versionIsolation)
     GamePaths.setDownloadThreads(this.settings.downloadThreads)
-    // 确保自定义目录存在
-    try {
-      const fss = await import('fs')
-      fss.default.mkdirSync(GamePaths.MinecraftRoot, { recursive: true })
-    } catch {
-      /* 忽略 */
-    }
+    // 确保全部游戏目录存在（主用 / 备用 / 自定义）
+    GamePaths.ensureBaseDirectories()
 
     this.versionService = new (await import('./VersionService.js')).default()
 
@@ -302,6 +299,28 @@ export class MainIPC {
     }
   }
 
+  /** 统计某个游戏目录下的已安装版本数（供游戏目录列表展示） */
+  static _countVersionsOf(rootPath) {
+    try {
+      const dir = path.join(rootPath, 'versions')
+      return fsSync
+        .readdirSync(dir, { withFileTypes: true })
+        .filter((e) => e.isDirectory())
+        .length
+    } catch {
+      return 0
+    }
+  }
+
+  /** 游戏目录列表（附带 active 标记与版本数量），供渲染层直接使用 */
+  static async _rootList() {
+    return GamePaths.GameDirs.map((d) => ({
+      ...d,
+      active: d.id === GamePaths.ActiveRoot.id,
+      versions: MainIPC._countVersionsOf(d.path)
+    }))
+  }
+
   /** 任务栏进度归零 */
   static _clearTaskbarProgress() {
     const win = this._window()
@@ -336,12 +355,9 @@ export class MainIPC {
       if (settingsData && typeof settingsData === 'object') {
         if ('minecraftRoot' in settingsData) {
           GamePaths.setMinecraftRoot(settingsData.minecraftRoot)
-          try {
-            const fss = await import('fs')
-            fss.default.mkdirSync(GamePaths.MinecraftRoot, { recursive: true })
-          } catch {
-            /* 忽略 */
-          }
+        }
+        if ('gameDirs' in settingsData) {
+          GamePaths.setGameDirs(settingsData.gameDirs)
         }
         if ('versionIsolation' in settingsData) {
           GamePaths.setVersionIsolation(settingsData.versionIsolation)
@@ -349,6 +365,7 @@ export class MainIPC {
         if ('downloadThreads' in settingsData) {
           GamePaths.setDownloadThreads(settingsData.downloadThreads)
         }
+        GamePaths.ensureBaseDirectories()
       }
       Object.assign(this.settings, settingsData || {})
       // save() 内部已捕获异常并返回布尔值，避免整个 IPC 处理器 reject
@@ -380,6 +397,62 @@ export class MainIPC {
     /* ================= Game paths ================= */
     ipcMain.handle('game-paths:get-minecraft-root', () => GamePaths.MinecraftRoot)
     ipcMain.handle('game-paths:get-launcher-root', () => GamePaths.LauncherRoot)
+
+    /* ================= 游戏目录（主用 / 备用 / 自定义） ================= */
+    ipcMain.handle('game-paths:list-roots', () => this._rootList())
+    ipcMain.handle('game-paths:add-root', async (_, payload = {}) => {
+      const raw = String(payload.path || '').trim()
+      if (!raw) return { success: false, error: '目录不能为空' }
+      const abs = path.isAbsolute(raw) ? raw : path.resolve(raw)
+      const list = [...(this.settings.gameDirs || [])]
+      if (list.some((d) => String(d.path || '').toLowerCase() === abs.toLowerCase())) {
+        return { success: false, error: '该目录已在列表中' }
+      }
+      try {
+        const fss = await import('fs')
+        fss.default.mkdirSync(abs, { recursive: true })
+      } catch (e) {
+        return { success: false, error: e?.message || '无法创建目录' }
+      }
+      list.push({
+        id: 'dir-' + Date.now().toString(36),
+        name: String(payload.name || '').trim() || abs.split(/[\\/]/).filter(Boolean).pop() || '自定义目录',
+        path: abs,
+        role: 'custom'
+      })
+      this.settings.gameDirs = list
+      GamePaths.setGameDirs(list)
+      await this.settings.save()
+      return { success: true, roots: await this._rootList() }
+    })
+    ipcMain.handle('game-paths:remove-root', async (_, id) => {
+      const key = String(id || '')
+      const target = (this.settings.gameDirs || []).find((d) => d.id === key)
+      if (!target) return { success: false, error: '目录不存在' }
+      if (target.role !== 'custom') return { success: false, error: '主用 / 备用目录不可删除' }
+      this.settings.gameDirs = (this.settings.gameDirs || []).filter((d) => d.id !== key)
+      GamePaths.setGameDirs(this.settings.gameDirs)
+      if (GamePaths.ActiveRoot.id === key) GamePaths.setActiveRoot('')
+      await this.settings.save()
+      return { success: true, roots: await this._rootList() }
+    })
+    ipcMain.handle('game-paths:open-root', async (_, id) => {
+      const dir = GamePaths.GameDirs.find((d) => d.id === String(id || '')) || GamePaths.ActiveRoot
+      try {
+        await shell.openPath(dir.path)
+        return true
+      } catch {
+        return false
+      }
+    })
+    ipcMain.handle('game-paths:set-active-root', async (_, id) => {
+      GamePaths.setActiveRoot(String(id || ''))
+      return { success: true, active: GamePaths.ActiveRoot.id }
+    })
+
+    ipcMain.handle('game-paths:get-version-root', (_, versionId) =>
+      GamePaths.rootForVersion(versionId).path
+    )
     ipcMain.handle('game-paths:get-version-dir', (_, versionId) => GamePaths.VersionDir(versionId))
     ipcMain.handle('game-paths:get-mods-dir', (_, versionId) => GamePaths.ModsDirFor(versionId))
     ipcMain.handle('game-paths:get-resourcepacks-dir', (_, versionId) =>
@@ -1710,6 +1783,30 @@ export class MainIPC {
       return await JavaService.detectAll()
     })
 
+    /** 每个 Java 主版本挑一个最合适的（设置页 / 实例页的「自动选择」依据） */
+    ipcMain.handle('java:suitable', async () => {
+      const { JavaService } = await import('./JavaService.js')
+      return await JavaService.detectSuitableMap()
+    })
+
+    /**
+     * 校验用户手动选的 Java 可执行文件：
+     * 只接受文件名是 java.exe / javaw.exe 的路径，返回解析到的主版本。
+     */
+    ipcMain.handle('java:validate', async (_, filePath) => {
+      const { JavaService, parseMajorVersion } = await import('./JavaService.js')
+      const p = String(filePath || '').trim()
+      if (!p || !JavaService.isJavaExeName(path.basename(p))) {
+        return { success: false, error: '只能选择 java.exe 或 javaw.exe' }
+      }
+      try {
+        const version = await JavaService.getJavaVersion(p)
+        return { success: true, javaPath: p, version, major: parseMajorVersion(version) }
+      } catch (e) {
+        return { success: false, error: e?.message || '无法运行该 Java' }
+      }
+    })
+
     ipcMain.handle('java:find-suitable', async (_, requiredVersion) => {
       const { JavaService } = await import('./JavaService.js')
       return await JavaService.findSuitableJava(requiredVersion)
@@ -1996,6 +2093,10 @@ export class MainIPC {
     ipcMain.handle('launch:game', async (_, versionId, options = {}) => {
       const { LaunchService } = await import('./LaunchService.js')
       const DownloadService = (await import('./DownloadService.js')).default
+      // 多游戏目录：先把「该版本实际所在的目录」设为当前目录，
+      // 这样 launch / mods / saves 等所有路径都会落在正确的那一份 .minecraft 里。
+      const root = GamePaths.rootForVersion(versionId)
+      GamePaths.setActiveRoot(options.rootId || root.id || '')
       const launchService = new LaunchService(new DownloadService(null, GamePaths.DownloadThreads), this.versionService)
       // 记录当前启动会话，供“结束运行”按钮强制结束游戏进程
       this.activeLaunchService = launchService

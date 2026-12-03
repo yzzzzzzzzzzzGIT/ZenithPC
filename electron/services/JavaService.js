@@ -18,6 +18,23 @@ export function parseMajorVersion(versionText) {
   return major
 }
 
+/** 比较两个版本号文本（17.0.9 > 17.0.8 > 1.8.0_401），返回 -1 / 0 / 1 */
+export function compareVersionText(a, b) {
+  const norm = (v) =>
+    String(v || '')
+      .replace(/^[^\d]*/, '')
+      .split(/[._+-]/)
+      .map((x) => parseInt(x, 10) || 0)
+  const pa = norm(a)
+  const pb = norm(b)
+  const len = Math.max(pa.length, pb.length)
+  for (let i = 0; i < len; i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0)
+    if (d !== 0) return d > 0 ? 1 : -1
+  }
+  return 0
+}
+
 /**
  * 根据版本 JSON 与版本 id 推断所需的 Java 主版本。
  *
@@ -62,61 +79,88 @@ export class JavaService {
     return this.downloader
   }
 
+  /** 候选 Java 可执行文件名（Windows 上 java.exe / javaw.exe） */
+  static isJavaExeName(name) {
+    return /^javaw?\.exe$/i.test(String(name || ''))
+  }
+
   static async detectAll() {
     const candidates = new Set()
 
     // JAVA_HOME
     const javaHome = process.env.JAVA_HOME
-    if (javaHome) candidates.add(path.join(javaHome, 'bin', 'java.exe'))
+    if (javaHome) {
+      candidates.add(path.join(javaHome, 'bin', 'java.exe'))
+      candidates.add(path.join(javaHome, 'bin', 'javaw.exe'))
+    }
 
-    // PATH
+    // PATH（包含各启动器 / SDKMAN / Scoop 的 shim 目录）
     const pathVar = process.env.PATH || ''
     for (const dir of pathVar.split(path.delimiter)) {
       if (!dir) continue
       try {
-        const javaPath = path.join(dir, 'java.exe')
-        const stat = await fs.stat(javaPath).catch(() => null)
-        if (stat?.isFile()) candidates.add(javaPath)
+        const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => [])
+        for (const e of entries) {
+          if (e.isFile() && this.isJavaExeName(e.name)) candidates.add(path.join(dir, e.name))
+        }
       } catch {
         /* 忽略非法路径 */
       }
     }
 
-    // 常见安装目录 + 启动器自带运行时目录
+    // 常见安装目录 + 启动器自带运行时 + 各启动器缓存目录 + 官方启动器运行时
     const commonPaths = [
       'C:\\Program Files\\Java',
       'C:\\Program Files (x86)\\Java',
       'C:\\Program Files\\Eclipse Adoptium',
+      'C:\\Program Files (x86)\\Eclipse Adoptium',
       'C:\\Program Files\\Microsoft',
       'C:\\Program Files\\Zulu',
       'C:\\Program Files\\BellSoft',
       'C:\\Program Files\\Amazon Corretto',
-      GamePaths.RuntimeRoot
+      'C:\\Program Files\\Semeru',
+      'C:\\Program Files\\GraalVM',
+      'C:\\Java',
+      'D:\\Java',
+      // 启动器自己下载的运行时
+      GamePaths.RuntimeRoot,
+      // 官方启动器（%APPDATA%\.minecraft\runtime）
+      path.join(process.env.APPDATA || '', '.minecraft', 'runtime'),
+      // 第三方启动器常见缓存（HMCL / PCL / BMCLAPI）
+      path.join(process.env.APPDATA || '', 'HMCL', 'java'),
+      path.join(process.env.APPDATA || '', 'PCL', 'Java'),
+      path.join(process.env.USERPROFILE || '', '.jdks'),
+      path.join(process.env.USERPROFILE || '', 'scoop', 'apps', 'openjdk'),
+      path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Eclipse Adoptium'),
+      path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'jdk')
     ]
     for (const root of commonPaths) {
+      if (!root) continue
       try {
         if (!fsSync.existsSync(root)) continue
         const entries = await fs.readdir(root, { recursive: true, withFileTypes: true }).catch(() => [])
         for (const entry of entries) {
-          if (entry.name === 'java.exe' || entry.name === 'java') {
-            const base = entry.parentPath || entry.path || ''
-            candidates.add(path.join(base, entry.name))
-          }
+          if (!entry.isFile()) continue
+          if (!this.isJavaExeName(entry.name)) continue
+          const base = entry.parentPath || entry.path || ''
+          candidates.add(path.join(base, entry.name))
         }
       } catch {
         /* 忽略 */
       }
     }
 
-    // 验证每个候选
+    // 验证每个候选（javaw.exe 与 java.exe 指向同一运行时，只保留 java.exe 优先）
     const results = []
-    const seen = new Set()
+    const seenMajor = new Set()
     for (const javaPath of candidates) {
-      if (seen.has(javaPath)) continue
-      seen.add(javaPath)
       try {
         const version = await this.getJavaVersion(javaPath)
-        results.push({ javaPath, version, major: parseMajorVersion(version) })
+        const major = parseMajorVersion(version)
+        const sig = `${major}|${version}`
+        if (seenMajor.has(sig)) continue
+        seenMajor.add(sig)
+        results.push({ javaPath, version, major })
       } catch {
         /* 无效 Java */
       }
@@ -180,7 +224,30 @@ export class JavaService {
   static async findSuitableJava(requiredVersion) {
     const required = parseMajorVersion(requiredVersion) || 17
     const all = await this.detectAll()
-    return all.find((j) => j.major === required) || null
+    // 首先严格匹配主版本；同类里优先 64 位、再优先较新的次版本
+    const exact = all.filter((j) => j.major === required)
+    if (exact.length) {
+      exact.sort((a, b) => compareVersionText(b.version, a.version))
+      return exact[0]
+    }
+    return null
+  }
+
+  /**
+   * 自动挑选「最合适」的 Java（供设置页 / 实例页展示）：
+   *  - 所有已检测到的 Java 按主版本分组
+   *  - 每组取最新的一个
+   *  - 再按主版本升序返回（Java 8 / 17 / 21 …）
+   */
+  static async detectSuitableMap() {
+    const all = await this.detectAll()
+    const byMajor = new Map()
+    for (const j of all) {
+      const prev = byMajor.get(j.major)
+      if (!prev || compareVersionText(j.version, prev.version) > 0) byMajor.set(j.major, j)
+    }
+    const majors = [...byMajor.keys()].sort((a, b) => a - b)
+    return majors.map((m) => ({ required: m, ...byMajor.get(m) }))
   }
 
   /** 精确按主版本号查找（用于判断是否需要补装） */

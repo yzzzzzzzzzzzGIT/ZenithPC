@@ -132,8 +132,16 @@
       <!-- ===================== 模组 / 整合包 / 材质包 / 光影 / 数据包：搜索列表 ===================== -->
       <div v-else-if="view === 'list'" class="pane-plain">
         <div class="pane-top">
-          <input v-model="modQuery" class="textbox" :placeholder="t('download.searchHint')" @keydown.enter="searchMods(0)" />
-          <button class="btn accent" style="margin-top:8px;align-self:flex-start" @click="searchMods(0)">{{ t('common.search') }}</button>
+          <!-- 搜索框 + 搜索按钮同一行（按钮在输入框右侧），不再另起一行 -->
+          <div class="search-row">
+            <input
+              v-model="modQuery"
+              class="textbox"
+              :placeholder="t('download.searchHint')"
+              @keydown.enter="searchMods(0)"
+            />
+            <button class="btn accent search-btn" @click="searchMods(0)">{{ t('common.search') }}</button>
+          </div>
           <div class="source-row">
             <span class="muted source-label">{{ tt('dl.cf.source') }}</span>
             <div class="segmented">
@@ -150,12 +158,6 @@
         </div>
 
         <div v-if="showChineseHint" class="muted cf-cn-hint">{{ chineseHintText }}</div>
-
-        <div class="pane-bottom pager">
-          <button class="btn" :disabled="modPage <= 0" @click="searchMods(modPage - 1)">{{ t('common.prev') }}</button>
-          <span class="muted">{{ modPage + 1 }} / {{ totalPages }}</span>
-          <button class="btn" :disabled="modPage + 1 >= totalPages" @click="searchMods(modPage + 1)">{{ t('common.next') }}</button>
-        </div>
 
         <div class="listbox pane-list">
           <!-- 加载骨架屏：数据未就绪时占位，避免「空→满」的跳变 -->
@@ -191,6 +193,13 @@
             </div>
           </div>
           <div v-if="!modResults.length" class="muted empty-hint">{{ modStatus }}</div>
+        </div>
+
+        <!-- 翻页放在列表之后（页面最底部），不再压在筛选栏上方 -->
+        <div class="pane-footer pager">
+          <button class="btn" :disabled="modPage <= 0" @click="searchMods(modPage - 1)">{{ t('common.prev') }}</button>
+          <span class="muted">{{ modPage + 1 }} / {{ totalPages }}</span>
+          <button class="btn" :disabled="modPage + 1 >= totalPages" @click="searchMods(modPage + 1)">{{ t('common.next') }}</button>
         </div>
       </div>
 
@@ -1009,12 +1018,18 @@ onBeforeUnmount(() => {
 .detail-meta { min-width:0 }
 .detail-name { font-size:28px;font-weight:700 }
 .detail-tags { align-items:center;margin-top:10px;display:flex }
-.filter-row { grid-template-columns:auto 1fr 16px auto 1fr;align-items:center;gap:8px;margin-top:8px;display:grid }
+.filter-row { grid-template-columns:auto 1fr auto 1fr;align-items:center;gap:8px;margin-top:8px;display:grid }
 .filter-row .combobox { justify-self:start;width:200px }
 .filter-row>:first-child { grid-column:1 }
 .filter-row>:nth-child(2) { grid-column:2 }
-.filter-row>:nth-child(3) { grid-column:4 }
-.filter-row>:nth-child(4) { grid-column:5 }
+.filter-row>:nth-child(3) { grid-column:3 }
+.filter-row>:nth-child(4) { grid-column:4 }
+/* 搜索行：输入框吃掉剩余宽度，按钮紧贴其右侧，永不换行 */
+.search-row { display:flex;align-items:center;gap:8px }
+.search-row .textbox { flex:1;min-width:0 }
+.search-row .search-btn { flex:0 0 auto }
+/* 翻页固定贴在列表结束之后 */
+.pane-footer { display:flex;justify-content:center;align-items:center;gap:14px;margin-top:12px }
 .mod-row { align-items:flex-start;gap:10px;display:flex }
 .mod-icon { background:var(--surface-alt);border-radius:8px;flex:0 0 40px;width:40px;height:40px;overflow:hidden }
 .mod-icon img { object-fit:cover;width:100%;height:100% }

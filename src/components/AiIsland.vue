@@ -543,14 +543,23 @@ onBeforeUnmount(() => {
 }
 .island-pill:active { transform: translateY(0) scale(.98); }
 
-/* 闲置小圆点：只留 Z */
+/* 闲置小圆点：只留 Z
+ * 标题栏 44px 高，圆点 34px —— margin-top 3px 让圆心落在 22px 中线上
+ * （否则顶到 2px 处，视觉上偏上）。 */
 .island-pill.island-dot {
   width: 34px;
   height: 34px;
   padding: 0;
   gap: 0;
+  margin-top: 3px;
   border-color: rgba(var(--accent-rgb), .28);
   animation: isl-breathe 3.6s ease-in-out infinite;
+  /* 圆点态内容必须严格居中：胶囊里 Z 标 + 文字是横向排列的，
+     收成圆点后文字被 max-width:0 压掉，若还按 flex 排会留下残留间隙，
+     表现为「小 Z 偏左、偏上」。这里改成绝对居中。 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 @keyframes isl-breathe {
   0%, 100% {
@@ -566,9 +575,15 @@ onBeforeUnmount(() => {
       inset 0 1px 0 rgba(255, 255, 255, .26);
   }
 }
+/* 圆点态与胶囊态用同一尺寸的 Z 标，只缩小外框：
+ * 字标相对外框的内缩比例不变，不会出现「向左偏」的观感。 */
 .island-dot .island-logo {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
+  /* 绝对定位 + margin:auto 让字标严格居中，不再受隐藏的「小Z屿」文字影响 */
+  position: absolute;
+  inset: 0;
+  margin: auto;
 }
 .island-logo {
   position: relative;

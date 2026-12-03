@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 账户面板扩展 · 3D 皮肤库 + 多账户认证体系 专用文案
  *
  * 说明：
@@ -43,6 +43,7 @@ export const zh = {
   'accmulti.addMicrosoft': '添加微软账户',
   'accmulti.addLittleSkin': '添加 LittleSkin 账户',
   'accmulti.addCustom': '添加自定义 Yggdrasil',
+  'accmulti.addOffline': '添加离线账户',
   'accmulti.switched': '已切换到 {name}',
   'accmulti.removed': '已移除账户 {name}',
   'accmulti.removeConfirm': '确定要移除账户 {name} 吗？',
@@ -117,6 +118,7 @@ export const en = {
   'accmulti.addMicrosoft': 'Add Microsoft account',
   'accmulti.addLittleSkin': 'Add LittleSkin account',
   'accmulti.addCustom': 'Add custom Yggdrasil',
+  'accmulti.addOffline': 'Add offline account',
   'accmulti.switched': 'Switched to {name}',
   'accmulti.removed': 'Removed account {name}',
   'accmulti.removeConfirm': 'Remove account {name}?',

@@ -219,7 +219,6 @@
       </div>
 
       <div class="foot-row">
-        <button class="btn accent" @click="save">{{ L.save }}</button>
         <button class="btn ghost" @click="reset">{{ L.reset }}</button>
       </div>
       <div class="muted status">{{ status }}</div>
@@ -394,11 +393,13 @@ function syncFromTheme() {
   glassOpacity.value = (th.window && th.window.opacity) || 88
 }
 
-// 主题实时预览：切换主题立即改变控件颜色、背景色与窗口样式
+// 主题实时预览 + 即时保存：切换主题立即改变控件颜色、背景色与窗口样式，
+// 并立刻写盘（个性化页不再需要「保存」按钮）
 watch(themeId, (v) => {
   store.settings.themeId = v
   applyTheme(v)
   syncFromTheme()
+  persistAppearance()
 })
 
 // 窗口效果实时预览（用户可在主题基础上微调）
@@ -406,24 +407,28 @@ watch([glass, glassOpacity], () => {
   store.settings.glassEffect = glass.value
   store.settings.glassOpacity = glassOpacity.value
   applyWindowChrome()
+  persistAppearance()
 })
 
 // 过渡动画速度实时预览（0.5× 慢 ~ 1.6× 快）
 watch(animSpeed, (v) => {
   store.settings.animSpeed = Number(v) || 1
   applyWindowChrome()
+  persistAppearance()
 })
 
 // OLED 纯黑模式实时预览
 watch(oledMode, (v) => {
   store.settings.oledMode = !!v
   applyOledMode()
+  persistAppearance()
 })
 
 // 自定义强调色实时预览
 watch(accentOverride, (v) => {
   store.settings.accentOverride = v || ''
   applyAccentOverride()
+  persistAppearance()
 })
 
 // 插件（如「时段配色」）修改强调色时，反向同步到本面板的显示
@@ -517,6 +522,24 @@ async function fetchBingWallpaper() {
   } finally {
     bingBusy.value = false
   }
+}
+
+/** 个性化设置即时写盘（去掉了底部「保存个性化设置」按钮） */
+let saveTimer = 0
+function persistAppearance() {
+  // 连续拖动滑杆时合并写入，避免每次 change 都落盘
+  clearTimeout(saveTimer)
+  saveTimer = setTimeout(async () => {
+    const ok = await persistSettings({
+      themeId: themeId.value,
+      glassEffect: glass.value,
+      glassOpacity: glassOpacity.value,
+      animSpeed: Number(animSpeed.value) || 1,
+      oledMode: !!oledMode.value,
+      accentOverride: accentOverride.value || ''
+    })
+    status.value = ok === false ? L.value.saveFailed : L.value.saved
+  }, 180)
 }
 
 async function save() {

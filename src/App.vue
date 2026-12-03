@@ -356,30 +356,30 @@ const navDefs = [
     { d: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z' },
     { d: 'M10 8.5 16 12l-6 3.5Z', fill: true }
   ] },
-  { id: 'download', key: 'nav.download', icon: [
-    { d: 'M12 4v10' },
-    { d: 'M8 10.5 12 14.5l4-4' },
-    { d: 'M5 17.5v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1' }
-  ] },
   { id: 'account', key: 'nav.account', icon: [
     { d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z' },
     { d: 'M5 20a7 7 0 0 1 14 0' }
   ] },
-  { id: 'toolbox', key: 'nav.toolbox', icon: [
+  { id: 'toolbox', key: 'nav.instances', icon: [
     { d: 'M3.5 9.5h17v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z' },
     { d: 'M8.5 9.5V7a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2.5' },
     { d: 'M3.5 13.5h17' },
     { d: 'M12 12.5v2' }
   ] },
-  { id: 'lab', key: 'nav.lab', icon: [
-    { d: 'M9.5 3.5h5' },
-    { d: 'M10.5 3.5v5L6 18.2a1.8 1.8 0 0 0 1.6 2.8h8.8a1.8 1.8 0 0 0 1.6-2.8L13.5 8.5v-5' },
-    { d: 'M8 15h8' }
+  { id: 'download', key: 'nav.download', icon: [
+    { d: 'M12 4v10' },
+    { d: 'M8 10.5 12 14.5l4-4' },
+    { d: 'M5 17.5v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1' }
   ] },
   { id: 'mp', key: 'nav.mp', icon: [
     { d: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z' },
     { d: 'M12 3c2.3 2.4 3.6 5.5 3.6 9s-1.3 6.6-3.6 9c-2.3-2.4-3.6-5.5-3.6-9s1.3-6.6 3.6-9Z' },
     { d: 'M3.5 12h17' }
+  ] },
+  { id: 'lab', key: 'nav.lab', icon: [
+    { d: 'M9.5 3.5h5' },
+    { d: 'M10.5 3.5v5L6 18.2a1.8 1.8 0 0 0 1.6 2.8h8.8a1.8 1.8 0 0 0 1.6-2.8L13.5 8.5v-5' },
+    { d: 'M8 15h8' }
   ] },
   { id: 'personalize', key: 'nav.personalize', icon: [
     { d: 'M12 3.5a8.5 8.5 0 0 0 0 17c1.1 0 1.9-.8 1.9-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6h1.6a4.3 4.3 0 0 0 4.3-4.3c0-3.9-3.8-7-8.5-7Z' },
@@ -1338,6 +1338,8 @@ function toFileUrl(p) {
 }
 .mini:hover { background: var(--hover); border-color: var(--accent); color: var(--accent); }
 .dock-fab {
+  position: relative;
+  z-index: 2;
   width: 52px;
   height: 52px;
   border-radius: 50%;
@@ -1350,6 +1352,9 @@ function toFileUrl(p) {
   justify-content: center;
   box-shadow: 0 0 16px rgba(0, 0, 0, .38);
   transition: background .12s ease, transform .12s ease;
+  /* 液态玻璃：玻璃环境光层（.lg-ambient）叠在按钮上方，
+     单独抬高层级，避免右下角下载按钮被折射层盖住（看起来「显示异常」） */
+  isolation: isolate;
 }
 .dock-fab:hover { background: var(--accent-hover); transform: translateY(-1px); }
 .dock-fab.active { background: var(--accent-hover); }
@@ -1357,6 +1362,8 @@ function toFileUrl(p) {
 /* 按钮行：下载按钮在右，“结束运行”按钮自动排在其左侧；
    下载按钮隐藏时“结束运行”按钮自动占据其位置（同一锚点，随窗口变化） */
 .dock-actions {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: row;
   align-items: flex-end;

@@ -38,6 +38,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getVersionDir: (versionId) => invoke('game-paths:get-version-dir', versionId),
   getModsDir: (versionId) => invoke('game-paths:get-mods-dir', versionId),
   getResourcePacksDir: (versionId) => invoke('game-paths:get-resourcepacks-dir', versionId),
+  // 游戏目录（主用 / 备用 / 自定义）
+  listGameRoots: () => invoke('game-paths:list-roots'),
+  addGameRoot: (payload) => invoke('game-paths:add-root', payload),
+  removeGameRoot: (id) => invoke('game-paths:remove-root', id),
+  openGameRoot: (id) => invoke('game-paths:open-root', id),
+  setActiveGameRoot: (id) => invoke('game-paths:set-active-root', id),
+  getVersionRoot: (versionId) => invoke('game-paths:get-version-root', versionId),
 
   /* ---------------- 版本 ---------------- */
   getManifest: () => invoke('versions:get-manifest'),
@@ -90,6 +97,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   /* ---------------- Java ---------------- */
   detectJava: () => invoke('java:detect'),
+  detectSuitableJava: () => invoke('java:suitable'),
+  validateJava: (filePath) => invoke('java:validate', filePath),
   findSuitableJava: (requiredVersion) => invoke('java:find-suitable', requiredVersion),
   ensureJava: (majorVersion) => invoke('java:ensure', majorVersion),
 
