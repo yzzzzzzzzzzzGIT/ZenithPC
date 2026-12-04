@@ -96,9 +96,19 @@ node node_modules/electron-builder/out/cli/cli.js --win --publish never
 
 - 主进程模块全部通过 `node --check`。
 - 实机启动 dev 构建逐页截图验证（见下）。
-- Windows 便携版打包产物：`dist_portable/ZenithPC 1.1.0.exe`（约 137 MB）。
 
-> ⚠️ 该 EXE 超过 GitHub / Gitee 单文件 100 MB 限制，因此不随提交入库，请以 Release 附件或本地 `dist_portable/` 为准。
+### 编译好的 EXE
+
+| 项 | 值 |
+| --- | --- |
+| 文件 | `ZenithPC 1.1.0.exe` |
+| 类型 | Windows 便携版（electron-builder `portable` target，免安装，双击即用） |
+| 大小 | 143,391,553 字节（136.7 MB） |
+| SHA256 | `512b3d11c12b316743709b8e4095c5ef7fcfdd1430a8f948d03a1cd9119762f2` |
+| 构建 | `npm run build && electron-builder --win --publish never`（产物在 `dist_portable/`） |
+
+> ⚠️ 该文件超过 GitHub / Gitee 单文件 100 MB 的限制，**不随分支提交**。
+> 请到本 PR 对应的 Release 页面下载附件：`ZenithPC 1.1.0.exe`（上传后请核对上面的 SHA256）。
 
 ## 截图
 
