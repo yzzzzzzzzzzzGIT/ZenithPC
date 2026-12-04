@@ -1,9 +1,44 @@
-# 启动器界面与配置体系重做（侧栏重排 · 游戏目录树 · Java 自动扫描 · 即时生效设置）
+# 启动器界面与配置体系重做（feat/ui-overhaul 全量 · Pre 1.1.0.1 → Pre 1.1.0.2）
 
-> 本 PR 汇总本轮所有界面与配置改动。截图见文末「截图」一节（`docs/pr-assets/`）。
-> 分支：`feat/ui-overhaul`（基于 `main`）。
+> 一个 PR 汇总整个 `feat/ui-overhaul` 分支：`037d591` 的界面与配置重做（发布为 **Pre 1.1.0.1**），
+> 加上后续 Apple 风格圆角 / 液态玻璃 / 侧栏打磨，以及下载坞修复（发布为 **Pre 1.1.0.2**）。
+>
+> - 基线：`main` = `b4ef82d`
+> - 头：`efeedc6`
+> - 规模：**62 个文件，+2789 / −1310**
 
 ---
+
+## 版本线一览
+
+| 版本 | tag | 提交 | 产物 |
+| --- | --- | --- | --- |
+| Pre 1.1.0.1 | `Pre1.1.0.1` | `d530563` | `ZenithPC Pre1.1.0.1.exe` |
+| Pre 1.1.0.2 | （本轮新增） | `efeedc6` | `ZenithPC Pre 1.1.0.2.exe` / `.zip` |
+
+### Pre 1.1.0.1 线（5 个提交）
+
+```
+037d591  重做界面与配置体系：侧栏重排、游戏目录树、Java 自动扫描、设置即时生效
+2bee99b  PR 说明补充编译产物信息（文件名/大小/SHA256/构建命令）
+aac8be4  便携版打包更稳：同时产出 zip 免解压版，并补充 NSIS 临时目录报错排查说明
+fdeaaae  同步重新打包后的产物 SHA256
+d530563  沿用现有便携版产物：去掉产物改名的 artifactName，文件名与文档对齐
+```
+
+### Pre 1.1.0.2 线（5 个提交）
+
+```
+b821a3b  统一 Apple 风格圆角与丝滑动效，修复右下角下载按钮方形色块
+52dc3c9  侧栏收窄到 156px，窗口圆角从 26px 减半到 13px
+87876b5  侧栏再收窄、修复圆角硬边、液态玻璃移到末位并全控件玻璃化
+bc00f71  Pre 1.1.0.2：侧栏微调、液态玻璃去掉多余描边、修复明亮白圆角脏阴影
+efeedc6  修复下载坞：收起后不再被进度推送弹开，改为多路径渲染，编译 Pre 1.1.0.2
+```
+
+---
+
+# 第一部分：Pre 1.1.0.1 —— 界面与配置体系重做（`037d591`）
 
 ## 一、主页（启动游戏）
 
@@ -82,34 +117,96 @@
 
 ## 九、其它小修
 
-- **小 Z 屿不居中**：闲置小圆点 34px 在 44px 标题栏里原先顶到 `top: 2px`，且胶囊内「Z 标 + 文字」是横向 flex，收成圆点后残留间隙 → 表现为偏左偏上。现在圆点 `margin-top: 3px`、改为绝对居中，字标 `position: absolute; inset: 0; margin: auto`。实测圆心与字形中心都在 y=21.5（标题栏中线 22）。
+- **小 Z 不居中**：闲置小圆点 34px 在 44px 标题栏里原先顶到 `top: 2px`，且胶囊内「Z 标 + 文字」是横向 flex，收成圆点后残留间隙 → 表现为偏左偏上。现在圆点 `margin-top: 3px`、改为绝对居中，字标 `position: absolute; inset: 0; margin: auto`。实测圆心与字形中心都在 y=21.5（标题栏中线 22）。
 - 主窗口默认尺寸从 1060×720 提到 **1280×840**（最小 1020×620），两栏按比例缩放更从容。
+
+## 十、打包与分发（1.1.0.1 线）
+
+- electron-builder 的 `win.target` 增加 `zip`，便携版同时产出免解压包，应对 NSIS 解压失败。
+- PR 说明补充构建命令与产物 SHA256。
+
+---
+
+# 第二部分：Pre 1.1.0.2 —— 视觉统一与下载坞修复
+
+## 一、Apple 风格圆角与丝滑动效（`b821a3b`）
+
+- **右下角下载按钮方形色块**（老 bug）：
+  - 去掉 `box-shadow` 外发光 + `isolation` 合成层，圆角外发光改为 `::before` 圆形径向渐变，彻底消除圆形按钮周围的方形模糊暗块；
+  - `.download-dock` 不再叠加 `backdrop-filter`——它会把包围盒整块栅格化成方形色块。
+- **圆角令牌化**：建立 `--win-radius` / `--radius-*`，全项目 26 个文件统一到 Apple 风格刻度（窗口 26 / 卡片 18 / 控件 12 / 胶囊 999）。
+- **窗口圆角**：系统 DWM 只给 ~8px 圆角，大圆角会被切出台阶；改用 `setShape` 逐行绘制与 CSS 完全一致的圆角，并在缩放 / 最大化 / 还原时同步。
+- **动效**：新增 `--ease-standard` / `--ease-spring` 曲线，按钮 / 开关 / 导航 / 卡片增加回弹缩放，下载坞与浮动按钮换用弹性进出场，面板切换去掉生硬的 3D 旋转。
+
+## 二、侧栏与圆角三连修（`52dc3c9` → `87876b5` → `bc00f71`）
+
+| 提交 | 改动 |
+| --- | --- |
+| `52dc3c9` | 侧栏收窄到 156px；窗口圆角从 26px 减半到 13px |
+| `87876b5` | 侧栏再收窄到 132px；修圆角硬边：容器内边距必须 ≥ 子项圆角，否则子项圆角撞进容器裁剪区、边缘呈阶梯状硬边（看起来像脏阴影）。`listbox` 内边距 4→8，`dir-row` 圆角 11→10，形成同心圆角 |
+| `bc00f71` | 侧栏回到 144px；圆角脏阴影按主题底色自适应（亮色压到 0.05，暗色才用 0.3），新增 `html.light-ui` 关掉浅色下的外发光与悬浮阴影 |
+
+## 三、液态玻璃主题重做（`87876b5` + `bc00f71`）
+
+- 主题列表中从中间**移到末尾**（特效主题放最后，避免误选）。
+- 全控件玻璃化：卡片 / 面板 / 列表项 / 输入框 / 按钮 / 标签 / 弹窗 / 遮罩 / 滚动条 统一改为半透明 + `backdrop-filter` 模糊 + 顶部高光，不再出现实心色块。
+- **不再逐个控件加描边**：大容器只靠底色和模糊分层，行 / 列表项 / 输入框全部去掉 `border` 和 `box-shadow`，文字与徽标完全不加框。
+- 导航按钮刻意不加 `backdrop-filter`，避免把下方滑动的选中块糊暗。
+
+## 四、下载坞修复（`efeedc6`）
+
+| 问题 | 根因 | 处理 |
+| --- | --- | --- |
+| 下载中收起后又自己弹开 | `onDownloadProgress` 每条推送都执行 `dockOpen = true`，而进度每秒好几条 | 抽出 `collectFreshTasks()`：只有出现**新任务**才自动展开，老任务的进度更新不再动开合状态 |
+| 只能靠悬浮按钮开合 | 面板没有关闭入口 | 面板右上角新增「×」收起按钮 |
+| 收起后看不出还在下载 | 无进度提示 | 悬浮按钮加进行中任务数角标 |
+| 渲染路径单一 | 下载坞只能内嵌在 `.window` 里，被窗口圆角 / `overflow` 裁切，液态玻璃下容易糊 | 抽出 `components/DownloadDock.vue`，`<Teleport to="body">` 走独立层（默认），设置页可切回「窗口内嵌」 |
+| 暂停按钮不出现 | 判定只看 `status` 不看 `controllable` | 改为 `task.status === 'paused' && task.controllable` |
+
+**多路径渲染**：同一个 `DownloadDock.vue`，用 `<Teleport to="body" :disabled>` 跑两条路径——
+
+- `portal`（默认）：独立层，不受窗口圆角 / `overflow` 裁切，液态玻璃下不糊；
+- `inline`：留在 `.window` 内，作为回退。
+
+设置项 `settings.dockRenderPath`（`portal` / `inline`）持久化到 `LauncherSettings`，设置页可切换。
+
+**回归自检**：新增 `scripts/check-dock-state.mjs`，锁住「进度推送不弹开」「新任务仍自动展开」两个行为点。
+
+## 五、版本号方案
+
+- `package.json` 的 `version` 保持标准 semver `1.1.0`（electron-builder 只认 semver，写成 `1.1.0.2` 会直接拒绝构建）。
+- 发布号放在 `build.buildVersion = "1.1.0.2"`，产物命名 `artifactName: "${productName} Pre ${buildVersion}.${ext}"`。
+- 界面显示取 `src/version.js` 的 `APP_VERSION = '1.1.0.2'`。
+
+---
+
+## 变更文件分布（`main` → `efeedc6`）
+
+| 区域 | 主要文件 | 说明 |
+| --- | --- | --- |
+| 主进程 | `electron/main.js`（+77）、`electron/services/MainIPC.js`（+127）、`LauncherSettings.js`（+84）、`JavaService.js`（+101）、`GamePaths.js`（+96）、`VersionService.js`（+28）、`BuiltinThemes.js` | 窗口圆角 `setShape`、多游戏目录、Java 扫描、设置即时写盘、内置主题与 API Key |
+| 渲染层 | `src/App.vue`（+335/−…，净减）、`src/components/DownloadDock.vue`（新增 362）、`src/panels/LaunchPanel.vue`（+276）、`ToolboxPanel.vue`（净减）、`SettingsPanel.vue`（+174）、`MorePanel.vue`（+180）、`MultiplayerPanel.vue`（−321） | 侧栏重排、下载坞拆分、设置即时生效、联机页收缩 |
+| 样式 | `src/styles/launcher.css`（+543） | 圆角令牌、动效曲线、液态玻璃、（后续）明亮白主题修正 |
+| 工具与文档 | `src/utils/dockState.js`（新增）、`scripts/check-dock-state.mjs`（新增）、`docs/PR-description.md` | 下载坞状态判定抽离 + 自检 |
 
 ---
 
 ## 验证
 
-```bash
-node node_modules/vite/bin/vite.js build          # ✓ built
-node node_modules/electron-builder/out/cli/cli.js --win --publish never
+```powershell
+node node_modules\vite\bin\vite.js build
+node node_modules\electron-builder\out\cli\cli.js --win --publish never
 ```
 
 - 主进程模块全部通过 `node --check`。
-- 实机启动 dev 构建逐页截图验证（见下）。
 - 下载坞逻辑自检：`node scripts/check-dock-state.mjs`（进度推送不再把收起的面板弹开）。
-- 下载坞在浏览器里跑过真实订阅路径：portal 路径（DOM 挂在 `body`）与 inline 路径（挂在 `.window`）都验过；
-  收起后连推 8 次进度仍保持收起、角标计数正确、新任务仍会自动展开。
+- Vite 构建的退出码 1 仅来自 chunk 体积与 `INEFFECTIVE_DYNAMIC_IMPORT` 警告，产物正常生成（`✓ built`）。
 
-### 下载坞修复（本次）
+---
 
-| 问题 | 根因 | 处理 |
-| --- | --- | --- |
-| 下载中收起后又自己弹开 | `onDownloadProgress` 每条推送都执行 `dockOpen = true`，进度每秒好几条 | 抽出 `collectFreshTasks()`：只有出现**新任务**才自动展开，老任务的进度更新不再动开合状态 |
-| 只能靠悬浮按钮开合 | 面板没有关闭入口 | 面板右上角新增「×」收起按钮 |
-| 收起后看不出还在下载 | 无进度提示 | 悬浮按钮加进行中任务数角标 |
-| 渲染路径单一 | 下载坞只能内嵌在 `.window` 里，被窗口圆角/`overflow` 裁切，液态玻璃下容易糊 | 抽出 `components/DownloadDock.vue`，`<Teleport to="body">` 走独立层（默认），设置页可切回「窗口内嵌」 |
+## 编译产物
 
-### 编译好的 EXE
+### Pre 1.1.0.2（本轮推荐）
 
 | 项 | 值 |
 | --- | --- |
@@ -117,26 +214,32 @@ node node_modules/electron-builder/out/cli/cli.js --win --publish never
 | 类型 | Windows 便携版（electron-builder `portable` target，免安装，双击即用） |
 | 大小 | 136.8 MB |
 | SHA256 | `486225918E5A4988B4BA7C9EFC3B65E6132B6BF63B3742C2A6F998ADFEAAF156` |
-| 构建 | `npm run build && electron-builder --win --publish never`（产物在 `dist_portable/`） |
-
-**备用产物（推荐给遇到 NSIS 解压报错的同学）**
 
 | 项 | 值 |
 | --- | --- |
 | 文件 | `ZenithPC Pre 1.1.0.2.zip` |
 | 类型 | 免安装压缩包，解压后直接运行其中的 `ZenithPC.exe` |
-| 大小 | 131.7 MB |
-| SHA256 | `7D4449D515768E96ED584B700E77B8F042DCF470D8FB5AAD6D76673010FB18F6` |
+| 大小 | 136.1 MB |
+| SHA256 | `9BFB2D5011541EE62CEA7B5AF4B31FFAE6C3A460441F93016B59E4F6F7EA179D` |
 
-> ⚠️ 两个文件都超过 GitHub / Gitee 单文件 100 MB 的限制，**不随分支提交**。
-> 请到本 PR 对应的 Release 页面下载附件，并核对上面的 SHA256。
+### Pre 1.1.0.1（上一版，留档）
 
-#### 关于 `NSIS Error: Error writing temporary file. Make sure your temp folder is valid.`
+| 项 | 值 |
+| --- | --- |
+| 文件 | `ZenithPC Pre1.1.0.1.exe` |
+| 大小 | 136.7 MB |
+| SHA256 | `2041E1C935AED3183B645A7B7DE09FB3F1080C9C833AB796A3B4F5C0137AFC4F` |
 
-便携版（`.exe`）本身是个 NSIS 自解压包，运行时会先**解压到 `%TEMP%` 再启动**。
-这条报错来自 NSIS，不是启动器代码，通常表示当前机器的临时目录不可用：
+> ⚠️ 两个版本的单文件都超过 GitHub / Gitee 100 MB 限制，**不随分支提交**。
+> 请到对应 Release 页面下载附件，并核对上面的 SHA256。
 
-1. `%TEMP%` / `%TMP%` 指向的目录不存在、无写权限，或被改到了网络盘 / 已断开的移动硬盘；
+---
+
+## 附：`NSIS Error: Error writing temporary file. Make sure your temp folder is valid.`
+
+便携版 `.exe` 本身是 NSIS 自解压包，运行时会先**解压到 `%TEMP%` 再启动**。这条报错来自 NSIS，不是启动器代码，通常是当前机器临时目录不可用：
+
+1. `%TEMP%` / `%TMP%` 指向的目录不存在、无写权限，或被改到网络盘 / 已断开的移动硬盘；
 2. 磁盘剩余空间不足（解压需要约 400 MB 可用空间）；
 3. 安全软件在解压瞬间锁住或删除了刚释放的文件。
 
@@ -154,44 +257,4 @@ Set-Content "$env:TEMP\probe.txt" "ok"; Remove-Item "$env:TEMP\probe.txt"
 Get-ChildItem $env:TEMP -Directory -Filter 'ns*' | Remove-Item -Recurse -Force
 ```
 
-如果确认是环境问题但仍无法解决，**直接用上面的 zip 版**：它不需要临时目录解压，解压到任意目录运行 `ZenithPC.exe` 即可。
-
-## 截图
-
-### 主页（版本目录树 + 收窄的启动栏）
-![home](pr-assets/01-home.png)
-
-### 实例侧栏
-![instance](pr-assets/02-instance-panel.png)
-
-### Java 管理（自动扫描 + 自动选用）
-![java](pr-assets/03-java.png)
-
-### 游戏目录管理
-![dirs](pr-assets/04-dirs.png)
-
-### 下载页（搜索按钮同行、分页置底）
-![download](pr-assets/05-download.png)
-![mods](pr-assets/06-mods.png)
-
-### 筛选下拉直接展开（不再撑高整栏）
-![filter](pr-assets/07-download-filter.png)
-
-### 联机（直接进入陶瓦联机）
-![mp](pr-assets/08-mp.png)
-
-### 设置（无保存按钮、无登录 ID、无 Java 路径）
-![settings](pr-assets/09-settings.png)
-
-### 更多（内含启动器更新）
-![more](pr-assets/10-more.png)
-
-### 账户（统一管理，含离线账户）
-![account](pr-assets/11-account.png)
-
-### 个性化（即时生效）
-![personalize](pr-assets/12-personalize.png)
-
-### 液态玻璃主题 + 右下角下载按钮修复
-![liquid](pr-assets/13-liquid.png)
-![liquid-home](pr-assets/14-liquid-home.png)
+确认是环境问题但仍无法解决时，**直接用 zip 版**：不需要临时目录解压，解压到任意目录运行 `ZenithPC.exe` 即可。
