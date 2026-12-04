@@ -62,7 +62,7 @@
 
     <!-- 主体 -->
     <div class="body">
-      <!-- 左侧导航 188px（可折叠为仅图标） -->
+      <!-- 左侧导航 156px（可折叠为仅图标） -->
       <aside class="sidebar" :class="{ collapsed: sidebarCollapsed }">
         <div ref="navListEl" class="nav-list">
           <!-- 滑动高亮块：在所有按钮下方平滑移动 -->
@@ -1235,8 +1235,8 @@ function toFileUrl(p) {
 
 /* ---------- 左侧导航 ---------- */
 .sidebar {
-  width: 188px;
-  flex: 0 0 188px;
+  width: 156px;
+  flex: 0 0 156px;
   background: var(--bg);
   padding-top: 8px;
   display: flex;

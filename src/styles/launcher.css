@@ -65,9 +65,9 @@
 
   /* ---------- 圆角刻度（Apple 风格：大、连续、圆润） ----------
      参考 macOS Sonoma / iOS 的连续曲率圆角：
-       窗口 26 / 卡片 18 / 控件 12 / 小胶囊 999
+       窗口 13 / 卡片 18 / 控件 12 / 小胶囊 999
      与 main.js 的 WINDOW_SHAPE_RADIUS 保持一致。 */
-  --win-radius: 26px;
+  --win-radius: 13px;
   --radius-2xl: 28px;
   --radius-xl: 22px;
   --radius-lg: 18px;

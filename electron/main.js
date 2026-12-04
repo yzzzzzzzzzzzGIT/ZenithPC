@@ -129,11 +129,11 @@ function revealMainWindow() {
 
 /* ---------------- 圆角窗口形状 ----------------
  * Windows 的 DWM 只给无边框窗口一个固定约 8px 的圆角，
- * 应用里想要更大的 Apple 风格圆角（18~26px）时，
+ * 应用里想要更大的圆角时，
  * CSS 画的大圆角会被系统的小圆角切出一个明显的「台阶」。
  * 这里改用 setShape 逐行描述一个圆角矩形，让窗口形状与 CSS 圆角完全一致，
  * 同时保证窗口外的像素真的不绘制（圆角处是透明的，不是被裁掉的色块）。 */
-const WINDOW_SHAPE_RADIUS = 26
+const WINDOW_SHAPE_RADIUS = 13
 
 function buildRoundedShape(width, height, radius) {
   const r = Math.max(0, Math.min(radius, Math.floor(Math.min(width, height) / 2)))
