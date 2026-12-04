@@ -132,6 +132,7 @@ export const zhExt = {
   'dock.status.paused': '已暂停 · {pct}%',
   'dock.stopGame': '结束运行',
   'dock.stopGame.stopping': '正在结束…',
+  'dock.collapse': '收起',
 
   /* ---------------- 下载 ---------------- */
   'download.resolvingDeps': '正在解析并补齐前置依赖…',
@@ -692,6 +693,7 @@ export const enExt = {
   'dock.status.paused': 'Paused · {pct}%',
   'dock.stopGame': 'Stop game',
   'dock.stopGame.stopping': 'Stopping…',
+  'dock.collapse': 'Collapse',
 
   'download.resolvingDeps': 'Resolving and downloading required dependencies…',
   'download.zhQueryHint': 'Chinese keywords detected and translated for search',

@@ -68,6 +68,8 @@ export const store = reactive({
     glassEffect: false,
     glassOpacity: 88,
     animSpeed: 1,
+    /* 右下角下载坞渲染路径：portal（独立层，默认）/ inline（窗口内） */
+    dockRenderPath: 'portal',
     /* OLED 纯黑模式：降低功耗、提升对比度 */
     oledMode: false,
     /* 自定义强调色（覆盖主题强调色，空串表示跟随主题） */

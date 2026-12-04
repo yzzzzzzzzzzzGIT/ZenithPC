@@ -96,25 +96,37 @@ node node_modules/electron-builder/out/cli/cli.js --win --publish never
 
 - 主进程模块全部通过 `node --check`。
 - 实机启动 dev 构建逐页截图验证（见下）。
+- 下载坞逻辑自检：`node scripts/check-dock-state.mjs`（进度推送不再把收起的面板弹开）。
+- 下载坞在浏览器里跑过真实订阅路径：portal 路径（DOM 挂在 `body`）与 inline 路径（挂在 `.window`）都验过；
+  收起后连推 8 次进度仍保持收起、角标计数正确、新任务仍会自动展开。
+
+### 下载坞修复（本次）
+
+| 问题 | 根因 | 处理 |
+| --- | --- | --- |
+| 下载中收起后又自己弹开 | `onDownloadProgress` 每条推送都执行 `dockOpen = true`，进度每秒好几条 | 抽出 `collectFreshTasks()`：只有出现**新任务**才自动展开，老任务的进度更新不再动开合状态 |
+| 只能靠悬浮按钮开合 | 面板没有关闭入口 | 面板右上角新增「×」收起按钮 |
+| 收起后看不出还在下载 | 无进度提示 | 悬浮按钮加进行中任务数角标 |
+| 渲染路径单一 | 下载坞只能内嵌在 `.window` 里，被窗口圆角/`overflow` 裁切，液态玻璃下容易糊 | 抽出 `components/DownloadDock.vue`，`<Teleport to="body">` 走独立层（默认），设置页可切回「窗口内嵌」 |
 
 ### 编译好的 EXE
 
 | 项 | 值 |
 | --- | --- |
-| 文件 | `ZenithPC 1.1.0.exe` |
+| 文件 | `ZenithPC Pre 1.1.0.2.exe` |
 | 类型 | Windows 便携版（electron-builder `portable` target，免安装，双击即用） |
-| 大小 | 136.7 MB |
-| SHA256 | `2041e1c935aed3183b645a7b7de09fb3f1080c9c833ab796a3b4f5c0137afc4f` |
+| 大小 | 136.8 MB |
+| SHA256 | `486225918E5A4988B4BA7C9EFC3B65E6132B6BF63B3742C2A6F998ADFEAAF156` |
 | 构建 | `npm run build && electron-builder --win --publish never`（产物在 `dist_portable/`） |
 
 **备用产物（推荐给遇到 NSIS 解压报错的同学）**
 
 | 项 | 值 |
 | --- | --- |
-| 文件 | `ZenithPC-1.1.0-win.zip` |
+| 文件 | `ZenithPC Pre 1.1.0.2.zip` |
 | 类型 | 免安装压缩包，解压后直接运行其中的 `ZenithPC.exe` |
 | 大小 | 131.7 MB |
-| SHA256 | `325b2bc9a61af3862f35691fb1b6f44c680423d7f9fbdf29601c2eb3df884dd8` |
+| SHA256 | `7D4449D515768E96ED584B700E77B8F042DCF470D8FB5AAD6D76673010FB18F6` |
 
 > ⚠️ 两个文件都超过 GitHub / Gitee 单文件 100 MB 的限制，**不随分支提交**。
 > 请到本 PR 对应的 Release 页面下载附件，并核对上面的 SHA256。

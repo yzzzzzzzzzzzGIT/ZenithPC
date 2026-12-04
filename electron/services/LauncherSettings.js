@@ -45,6 +45,9 @@ export class LauncherSettings {
   /** 下载线程数（分片并发），默认 16 */
   downloadThreads = 16
 
+  /** 右下角下载坞渲染路径：portal（独立层）/ inline（窗口内） */
+  dockRenderPath = 'portal'
+
   // 界面语言（默认中文）
   language = 'zh-CN'
 
@@ -177,6 +180,7 @@ export class LauncherSettings {
         extraJvmArgs: Array.isArray(this.extraJvmArgs) ? this.extraJvmArgs : [],
         memoryOptimizeOnLaunch: !!this.memoryOptimizeOnLaunch,
         downloadThreads: Number(this.downloadThreads) || 16,
+        dockRenderPath: this.dockRenderPath === 'inline' ? 'inline' : 'portal',
 
         accountName: this.accountName,
         accountUuid: this.accountUuid,
@@ -294,6 +298,7 @@ export class LauncherSettings {
     if (!Array.isArray(this.extraJvmArgs)) this.extraJvmArgs = []
     this.memoryOptimizeOnLaunch = !!this.memoryOptimizeOnLaunch
     this.downloadThreads = Math.max(1, Math.min(64, Number(this.downloadThreads) || 16))
+    this.dockRenderPath = this.dockRenderPath === 'inline' ? 'inline' : 'portal'
     if (this.microsoftAccount === undefined) this.microsoftAccount = null
     if (this.littleSkinAccount === undefined) this.littleSkinAccount = null
     if (!Array.isArray(this.skinLibrary)) this.skinLibrary = []

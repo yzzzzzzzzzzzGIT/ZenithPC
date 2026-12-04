@@ -1,4 +1,4 @@
-﻿import { ref } from 'vue'
+import { ref } from 'vue'
 import { zhExt, enExt } from './i18n.ext.js'
 
 /**
@@ -324,6 +324,10 @@ const zhCN = {
   'settings.aiAnalysisHint': '在本地诊断的基础上，调用启动器内置 AI 给出更详细的原因与解决办法，无需自行配置。',
   'settings.downloadThreads': '下载线程数（分片并发）',
   'settings.downloadThreadsHint': '线程越多下载越快，但会占用更多带宽。推荐 16（默认）或 32。',
+  'settings.dockRenderPath': '下载坞渲染方式',
+  'settings.dockRenderPath.portal': '独立层（推荐）',
+  'settings.dockRenderPath.inline': '窗口内嵌',
+  'settings.dockRenderPathHint': '独立层不受窗口圆角裁切，液态玻璃/透明窗口下更干净；若个别主题下看不到下载坞，可切回窗口内嵌。',
   'settings.clientId': 'Microsoft 登录用的 Azure 应用 Client ID',
   'settings.proxy': '网络代理（"梯子"）',
   'settings.proxyHint': '国内直连 Mojang / Forge 下载源超时时，可开启代理加速。开启后所有下载都会走该代理。',
@@ -649,6 +653,10 @@ const enUS = {
   'settings.aiAnalysisHint': 'Beyond local diagnosis, the launcher built-in AI provides a more detailed cause and solution. No configuration needed.',
   'settings.downloadThreads': 'Download threads (parallel chunks)',
   'settings.downloadThreadsHint': 'More threads = faster download but more bandwidth. 16 (default) or 32 recommended.',
+  'settings.dockRenderPath': 'Download dock rendering',
+  'settings.dockRenderPath.portal': 'Separate layer (recommended)',
+  'settings.dockRenderPath.inline': 'Inline in window',
+  'settings.dockRenderPathHint': 'The separate layer is not clipped by the window corner radius, so it looks cleaner with liquid glass or transparent windows. Switch back to inline if the dock is invisible under a theme.',
   'settings.clientId': 'Azure application (client) ID for Microsoft login',
   'settings.proxy': 'Network proxy',
   'settings.proxyHint': 'Enable a proxy when direct connections to Mojang / Forge download sources time out. All downloads will go through it.',

@@ -9,6 +9,9 @@ export const CHANGELOG = [
     version: '1.1.0.2',
     date: '2026-12-04',
     zh: [
+      '修复右下角下载坞：下载中收起后会被进度推送立刻弹回来',
+      '下载坞改为多路径渲染（独立层 / 窗口内嵌，设置页可切换）',
+      '下载坞新增收起按钮与进行中任务角标',
       '修复右下角下载按钮周围的方形模糊色块',
       '统一 Apple 风格圆角：窗口、卡片、控件圆角全部对齐',
       '修复液态玻璃主题下圆角边缘的阶梯状硬边',
@@ -19,6 +22,9 @@ export const CHANGELOG = [
       '液态玻璃主题移至主题列表末位'
     ],
     en: [
+      'Fixed the download dock reopening itself on every progress push after collapsing',
+      'Download dock now renders on multiple paths (separate layer / inline, switchable in Settings)',
+      'Added a collapse button and an in-progress badge to the download dock',
       'Fixed the square blur patch around the download button',
       'Unified Apple-style corner radii across window, cards and controls',
       'Fixed stair-step edges on rounded corners in liquid glass',

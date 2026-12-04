@@ -58,6 +58,13 @@
       </select>
       <div class="muted hint">{{ t('settings.downloadThreadsHint') }}</div>
 
+      <div class="muted label" style="margin-top:18px">{{ t('settings.dockRenderPath') }}</div>
+      <select v-model="dockRenderPath" class="textbox" @change="applyDockRenderPath">
+        <option value="portal">{{ t('settings.dockRenderPath.portal') }}</option>
+        <option value="inline">{{ t('settings.dockRenderPath.inline') }}</option>
+      </select>
+      <div class="muted hint">{{ t('settings.dockRenderPathHint') }}</div>
+
       <div class="divider"></div>
 
       <label class="checkbox">
@@ -202,6 +209,11 @@ const language = ref(store.settings.language || 'zh-CN')
 const autoInstallJava = ref(store.settings.autoInstallJava !== false)
 const aiErrorAnalysis = ref(store.settings.aiErrorAnalysis !== false)
 const downloadThreads = ref(store.settings.downloadThreads || 16)
+/* 右下角下载坞渲染路径：portal = 独立层（Teleport 到 body），inline = 窗口内 */
+const dockRenderPath = ref(store.settings.dockRenderPath === 'inline' ? 'inline' : 'portal')
+async function applyDockRenderPath() {
+  await apply('dockRenderPath', dockRenderPath.value)
+}
 const curseforgeApiKey = ref(store.settings.curseforgeApiKey || '')
 const THREAD_OPTIONS = [4, 8, 16, 32, 64]
 const status = ref('')

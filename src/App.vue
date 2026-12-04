@@ -129,95 +129,29 @@
       </main>
     </div>
 
-    <!-- 右下角下载任务 -->
-    <div class="download-dock">
-      <transition name="dock-in">
-        <div v-if="dockOpen" class="dock-panel">
-          <div class="dock-head">
-            <span>{{ t('dock.title') }}</span>
-            <div class="dock-head-right">
-              <select class="dock-rate" :value="globalRateLimit" :title="t('dock.rateLimit')" @change="onRateChange">
-                <option :value="0">{{ t('dock.rate.unlimited') }}</option>
-                <option :value="1048576">1 MB/s</option>
-                <option :value="5242880">5 MB/s</option>
-                <option :value="10485760">10 MB/s</option>
-              </select>
-              <button class="btn" style="padding:3px 8px;font-size:11px" @click="clearFinished">{{ t('dock.clearFinished') }}</button>
-            </div>
-          </div>
-          <div class="dock-list">
-            <div v-if="!store.downloadTasks.length" class="dock-empty muted">{{ t('dock.empty') }}</div>
-            <div v-for="task in store.downloadTasks" :key="task.id" class="dock-item">
-              <div class="dock-item-top">
-                <div class="dock-item-title ellipsis">{{ task.title }}</div>
-                <div class="dock-item-actions">
-                  <button
-                    v-if="task.status === 'downloading' && task.controllable"
-                    class="mini"
-                    :title="t('dock.pause')"
-                    @click="pauseTask(task)"
-                  >{{ t('dock.pause') }}</button>
-                  <button
-                    v-if="task.status === 'paused'"
-                    class="mini"
-                    :title="t('dock.resume')"
-                    @click="resumeTask(task)"
-                  >{{ t('dock.resume') }}</button>
-                  <button
-                    v-if="(task.status === 'downloading' || task.status === 'paused') && task.controllable"
-                    class="mini"
-                    :title="t('dock.cancel')"
-                    @click="cancelTask(task)"
-                  >{{ t('dock.cancel') }}</button>
-                  <button
-                    v-if="task.status === 'failed' || task.status === 'cancelled'"
-                    class="mini"
-                    :title="t('dock.retry')"
-                    @click="retryTask(task)"
-                  >{{ t('dock.retry') }}</button>
-                </div>
-              </div>
-              <div class="muted" style="font-size:11px;margin:2px 0 4px">{{ dockStatus(task) }}</div>
-              <div class="progressbar"><span :style="{ width: (task.progress || 0) + '%' }"></span></div>
-            </div>
-          </div>
-        </div>
-      </transition>
-
-      <div class="dock-actions">
-        <!-- 游戏运行中：强制结束 Minecraft 进程 -->
-        <transition name="fab-in">
-          <button
-            v-if="gameRunning"
-            class="stop-fab"
-            :disabled="stopping"
-            :title="stopping ? t('dock.stopGame.stopping') : t('dock.stopGame')"
-            @click="stopGame"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24">
-              <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
-            </svg>
-          </button>
-        </transition>
-
-        <!-- 下载按钮：无下载任务 10 秒后自动隐藏 -->
-        <transition name="fab-in">
-          <button
-            v-if="dockVisible"
-            class="dock-fab"
-            :class="{ active: dockOpen }"
-            @click="toggleDock"
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24">
-              <path
-                d="M11 3 L13 3 L13 11 L16.5 11 L12 16 L7.5 11 L11 11 Z M4 18 L20 18 L20 20 L4 20 Z"
-                fill="currentColor"
-              />
-            </svg>
-          </button>
-        </transition>
-      </div>
-    </div>
+    <!-- 右下角下载任务：多路径渲染
+         portal（默认）→ Teleport 到 body，独立于 .window 的圆角/overflow 裁切层；
+         inline（回退）→ 留在窗口内，Teleport 不可用或显式指定时走这条。
+         两条路径共用同一个组件，样式与行为完全一致。 -->
+    <Teleport to="body" :disabled="dockRenderPath !== 'portal'">
+      <DownloadDock
+        :tasks="store.downloadTasks"
+        :open="dockOpen"
+        :visible="dockVisible"
+        :game-running="gameRunning"
+        :stopping="stopping"
+        :rate-limit="globalRateLimit"
+        :path="dockRenderPath"
+        @toggle="toggleDock"
+        @pause="pauseTask"
+        @resume="resumeTask"
+        @cancel="cancelTask"
+        @retry="retryTask"
+        @clear-finished="clearFinished"
+        @rate-change="onRateChange"
+        @stop-game="stopGame"
+      />
+    </Teleport>
 
     <!-- AI 助手灵动岛（可拖动） -->
     <AiIsland :page-id="activePanel" :page-name="currentPageName" />
@@ -331,6 +265,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import DownloadDock from './components/DownloadDock.vue'
 import LaunchPanel from './panels/LaunchPanel.vue'
 import DownloadPanel from './panels/DownloadPanel.vue'
 import AccountPanel from './panels/AccountPanel.vue'
@@ -347,6 +282,7 @@ import MorePanel from './panels/MorePanel.vue'
 import AiIsland from './components/AiIsland.vue'
 import { store, loadSettings, persistSettings, applyTheme, applyWindowChrome, loadThemes, applyOledMode, applyAccentOverride, setBackgroundLuminance } from './store/index.js'
 import { installAgentBridge, registerAgentHandler, unregisterAgentHandler } from './services/aiAgent.js'
+import { collectFreshTasks } from './utils/dockState.js'
 import { launchAllPlugins, stopAllPlugins } from './services/pluginRuntime.js'
 import { IMG } from './assets.js'
 import { t, locale } from './i18n.js'
@@ -532,8 +468,17 @@ let uninstallAgent = null
 // 下载按钮自动隐藏定时器
 let dockHideTimer = null
 
-/* ---------------- 下载按钮自动隐藏（无任务 10 秒后） ---------------- */
+/* ---------------- 下载坞自动隐藏（无任务 10 秒后） ---------------- */
 const DOCK_HIDE_DELAY = 10000
+
+/* 渲染路径：portal 走 Teleport 到 body（默认），inline 留在窗口内。
+   跟随设置项实时切换，不用重启。 */
+const dockRenderPath = computed(() =>
+  store.settings.dockRenderPath === 'inline' ? 'inline' : 'portal'
+)
+// 已经见过的任务 id：只有任务列表里出现「新任务」才自动展开，
+// 老任务的进度推送不再动面板的开合状态（这正是收起后弹回的根因）。
+let knownTaskIds = new Set()
 
 function clearDockHideTimer() {
   if (dockHideTimer) {
@@ -565,6 +510,18 @@ function syncDockVisibility() {
 function toggleDock() {
   dockOpen.value = !dockOpen.value
   syncDockVisibility()
+}
+
+/** 收到任务推送：更新列表，只在「出现新任务」时自动展开一次 */
+function applyDownloadTasks(tasks) {
+  const list = tasks || []
+  store.downloadTasks = list
+  const { fresh, known } = collectFreshTasks(list, knownTaskIds)
+  knownTaskIds = known
+  if (fresh.length) {
+    dockVisible.value = true
+    dockOpen.value = true
+  }
 }
 
 /* ==================== 拖入整合包导入 ==================== */
@@ -883,14 +840,18 @@ onMounted(async () => {
 
   if (window.electronAPI?.onDownloadProgress) {
     unsubscribe = window.electronAPI.onDownloadProgress((tasks) => {
-      store.downloadTasks = tasks || []
-      // 有新任务时自动展开下载坞
-      if ((tasks || []).some((x) => x.status === 'downloading')) dockOpen.value = true
+      // 进度推送每秒好几条：只有「出现新任务」才自动展开，
+      // 否则用户点收起后会被下一条进度立刻拉开。
+      applyDownloadTasks(tasks)
     })
     // 拉取一次当前任务（避免订阅前已有任务丢失）
     try {
       const existing = await window.electronAPI?.getDownloadTasks?.()
-      if (Array.isArray(existing)) store.downloadTasks = existing
+      if (Array.isArray(existing)) {
+        // 启动时已有的任务是「旧任务」，不触发自动展开
+        knownTaskIds = new Set(existing.map((x) => x?.id).filter(Boolean))
+        store.downloadTasks = existing
+      }
     } catch { /* 忽略 */ }
 
     // 全局限速
@@ -1042,31 +1003,6 @@ async function clearFinished() {
   } catch {
     store.downloadTasks = store.downloadTasks.filter((t) => t.status === 'downloading')
   }
-}
-
-function formatSpeed(bytesPerSec) {
-  const n = Number(bytesPerSec) || 0
-  if (n <= 0) return ''
-  if (n < 1024) return `${Math.round(n)} B/s`
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB/s`
-  return `${(n / 1024 / 1024).toFixed(2)} MB/s`
-}
-
-function dockStatus(task) {
-  if (!task) return ''
-  if (task.status === 'completed') return t('dock.status.done')
-  if (task.status === 'cancelled') return t('dock.status.cancelled')
-  if (task.status === 'paused') {
-    const pct = task.progress || 0
-    return t('dock.status.paused', { pct })
-  }
-  if (task.status === 'failed') {
-    return task.error ? `${t('dock.status.failed')} · ${task.error}` : t('dock.status.failed')
-  }
-  const pct = task.progress || 0
-  const spd = formatSpeed(task.speed)
-  const base = t('dock.status.downloading', { pct })
-  return spd ? `${base} · ${spd}` : base
 }
 
 /* ---------------- 下载任务控制（暂停/继续/取消/重试/限速） ---------------- */
@@ -1288,210 +1224,11 @@ function toFileUrl(p) {
   contain: layout style;
 }
 
-/* ---------- 下载浮层 ---------- */
-.download-dock {
-  position: absolute;
-  right: 24px;
-  bottom: 24px;
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  /* 这里绝不能加 backdrop-filter / filter：
-     它会把整个 .download-dock 的包围盒变成一张位图，圆形的下载按钮
-     在包围盒里就会留下一个「方形的模糊色块」（用户看到的显示异常）。 */
-}
-.dock-panel {
-  width: 360px;
-  max-height: 380px;
-  margin-bottom: 10px;
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.dock-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 14px 8px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.dock-head-right { display: flex; align-items: center; gap: 6px; }
-.dock-rate {
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xs);
-  font-size: 11px;
-  padding: 3px 4px;
-  outline: none;
-  cursor: pointer;
-}
-.dock-list { padding: 0 12px 12px; overflow-y: auto; }
-.dock-empty { padding: 12px 4px; font-size: 12px; }
-.dock-item { padding: 8px 4px; }
-.dock-item-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.dock-item-title { font-size: 13px; flex: 1; min-width: 0; }
-.dock-item-actions { display: flex; gap: 4px; flex: 0 0 auto; }
-.mini {
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
-  border-radius: var(--radius-xs);
-  font-size: 11px;
-  padding: 2px 7px;
-  cursor: pointer;
-  transition: background .12s ease, border-color .12s ease;
-}
-.mini:hover { background: var(--hover); border-color: var(--accent); color: var(--accent); }
-.dock-fab {
-  position: relative;
-  z-index: 2;
-  width: 54px;
-  height: 54px;
-  border-radius: 999px;
-  border: none;
-  background: var(--accent-fill);
-  color: #fff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* 不要用 box-shadow 做外发光：在透明/亚克力窗口里，box-shadow 的模糊层
-     会被合成到元素包围盒上，圆形按钮就会拖出一个「方形」暗块。
-     改成 ::before 的圆形径向渐变（纯 alpha，天然跟着圆角）。 */
-  box-shadow: none;
-  /* 不用 isolation / will-change：它们会额外提升合成层，同样容易出方框 */
-  transition:
-    background .24s ease,
-    transform .34s cubic-bezier(.34, 1.4, .64, 1);
-}
-/* 圆形投影 */
-.dock-fab::before {
-  content: '';
-  position: absolute;
-  inset: -12px;
-  z-index: -1;
-  border-radius: 999px;
-  pointer-events: none;
-  background: radial-gradient(
-    closest-side,
-    rgba(0, 0, 0, .34) 0%,
-    rgba(0, 0, 0, .22) 52%,
-    rgba(0, 0, 0, .07) 76%,
-    rgba(0, 0, 0, 0) 100%
-  );
-}
-/* Apple 质感：顶部高光 + 底部内阴影 + 1px 镜面描边 */
-.dock-fab::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, .34) 0%,
-    rgba(255, 255, 255, .10) 42%,
-    rgba(0, 0, 0, .02) 58%,
-    rgba(0, 0, 0, .14) 100%
-  );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .52),
-    inset 0 -1px 0 rgba(0, 0, 0, .16),
-    inset 0 0 0 1px rgba(255, 255, 255, .12);
-}
-.dock-fab svg {
-  position: relative;
-  z-index: 1;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .22));
-}
-.dock-fab:hover {
-  background: var(--accent-hover);
-  transform: translateY(-2px) scale(1.05);
-}
-.dock-fab:active { transform: translateY(0) scale(.94); }
-.dock-fab.active { background: var(--accent-hover); }
-.dock-fab:focus-visible {
-  outline: 2px solid var(--accent-line);
-  outline-offset: 3px;
-}
+/* ---------- 下载浮层 ----------
+ * 样式与结构已移到 src/components/DownloadDock.vue（同一份组件跑两条渲染路径：
+ * portal 到 body / inline 留在窗口内）。这里只保留全局主题钩子，
+ * 见 src/styles/launcher.css 里的 html.liquid-mode .dock-panel 等规则。 */
 
-/* 按钮行：下载按钮在右，“结束运行”按钮自动排在其左侧；
-   下载按钮隐藏时“结束运行”按钮自动占据其位置（同一锚点，随窗口变化） */
-.dock-actions {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: row;
-  align-items: flex-end;
-  gap: 10px;
-}
-.stop-fab {
-  position: relative;
-  z-index: 2;
-  width: 54px;
-  height: 54px;
-  border-radius: 999px;
-  border: none;
-  background: var(--danger-fill);
-  color: #fff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* 同 .dock-fab：圆形按钮不用 box-shadow 外发光，避免合成出方形暗块 */
-  box-shadow: none;
-  transition:
-    background .24s ease,
-    transform .34s cubic-bezier(.34, 1.4, .64, 1),
-    opacity .2s ease;
-}
-.stop-fab::before {
-  content: '';
-  position: absolute;
-  inset: -12px;
-  z-index: -1;
-  border-radius: 999px;
-  pointer-events: none;
-  background: radial-gradient(
-    closest-side,
-    rgba(0, 0, 0, .34) 0%,
-    rgba(0, 0, 0, .22) 52%,
-    rgba(0, 0, 0, .07) 76%,
-    rgba(0, 0, 0, 0) 100%
-  );
-}
-.stop-fab::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, .32) 0%,
-    rgba(255, 255, 255, .08) 42%,
-    rgba(0, 0, 0, .04) 58%,
-    rgba(0, 0, 0, .16) 100%
-  );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .46),
-    inset 0 -1px 0 rgba(0, 0, 0, .18),
-    inset 0 0 0 1px rgba(255, 255, 255, .10);
-}
-.stop-fab:hover { background: var(--danger-fill-hover); transform: translateY(-2px) scale(1.05); }
-.stop-fab:active { transform: translateY(0) scale(.94); }
-.stop-fab:disabled { opacity: .55; cursor: default; transform: none; }
 
 /* ---------- 拖入整合包 ---------- */
 /* 灰色蒙版：拖拽整合包时覆盖整个窗口并阻断操作 */
