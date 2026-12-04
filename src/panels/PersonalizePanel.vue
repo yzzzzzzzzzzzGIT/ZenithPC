@@ -592,7 +592,7 @@ async function reset() {
   position: relative;
   width: 92px;
   height: 60px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 2px solid var(--border);
   color: #fff;
   font-size: 11px;
@@ -699,18 +699,18 @@ async function reset() {
   height: 32px;
   padding: 2px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--surface);
   cursor: pointer;
 }
 .color-input::-webkit-color-swatch-wrapper { padding: 0; }
-.color-input::-webkit-color-swatch { border: none; border-radius: 6px; }
+.color-input::-webkit-color-swatch { border: none; border-radius: 9px; }
 .hex-input {
   width: 110px;
   height: 32px;
   padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--surface);
   color: var(--text);
   font-size: 12px;
@@ -720,7 +720,7 @@ async function reset() {
 .swatch-preview {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid var(--border);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }

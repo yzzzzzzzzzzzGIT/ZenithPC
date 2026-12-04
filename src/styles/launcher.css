@@ -62,6 +62,30 @@
   /* 卡片阴影：偏移为 0，向四周均匀发散 */
   --card-shadow: 0 0 24px rgba(0, 0, 0, 0.32);
   --font: "Microsoft YaHei UI", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+
+  /* ---------- 圆角刻度（Apple 风格：大、连续、圆润） ----------
+     参考 macOS Sonoma / iOS 的连续曲率圆角：
+       窗口 26 / 卡片 18 / 控件 12 / 小胶囊 999
+     与 main.js 的 WINDOW_SHAPE_RADIUS 保持一致。 */
+  --win-radius: 26px;
+  --radius-2xl: 28px;
+  --radius-xl: 22px;
+  --radius-lg: 18px;
+  --radius-md: 14px;
+  --radius-sm: 12px;
+  --radius-xs: 9px;
+  --radius-2xs: 6px;
+  --radius-pill: 999px;
+
+  /* ---------- 动效曲线（Apple 的阻尼手感） ----------
+     standard：常规过渡，起步快、收尾稳
+     spring  ：带轻微回弹，用于按钮 / 卡片这类可触摸元素 */
+  --ease-standard: cubic-bezier(.32, .72, 0, 1);
+  --ease-out-soft: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.42, .64, 1);
+  --dur-fast: calc(.16s * var(--anim-scale, 1));
+  --dur-base: calc(.26s * var(--anim-scale, 1));
+  --dur-slow: calc(.42s * var(--anim-scale, 1));
 }
 
 * {
@@ -132,7 +156,7 @@ html.media-mode .listbox-item.selected .muted { color: rgba(255, 255, 255, .78);
   color: var(--text);
   background: var(--surface-alt);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 7px 14px;
   cursor: pointer;
   display: inline-flex;
@@ -140,12 +164,17 @@ html.media-mode .listbox-item.selected .muted { color: rgba(255, 255, 255, .78);
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  transition: background .12s ease, color .12s ease, box-shadow .12s ease;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard),
+    transform var(--dur-base) var(--ease-spring);
 }
 .btn:hover { background: var(--btn-hover); box-shadow: inset 0 0 0 1px var(--accent-line); }
-.btn:active { background: var(--btn-pressed); }
+/* Apple 手感：按下有回弹的轻微缩放，而不是生硬变色 */
+.btn:active { background: var(--btn-pressed); transform: scale(.96); }
 .btn:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
-.btn:disabled { opacity: .4; cursor: default; box-shadow: none; }
+.btn:disabled { opacity: .4; cursor: default; box-shadow: none; transform: none; }
 
 /* ============ 主按钮 AccentButton ============ */
 .btn.accent {
@@ -176,7 +205,7 @@ html.media-mode .listbox-item.selected .muted { color: rgba(255, 255, 255, .78);
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 8px 10px;
   outline: none;
   transition: border-color .12s ease, box-shadow .12s ease;
@@ -202,16 +231,21 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   width: 19px;
   height: 19px;
   flex: 0 0 19px;
-  border-radius: 5px;
+  border-radius: var(--radius-2xs);
   background: var(--surface);
   border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background .12s ease, border-color .12s ease, box-shadow .12s ease;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard),
+    transform var(--dur-base) var(--ease-spring);
 }
-.checkbox .box svg { opacity: 0; transition: opacity .12s ease; }
+.checkbox .box svg { opacity: 0; transition: opacity .16s var(--ease-standard); }
 .checkbox:hover .box { border-color: var(--accent); }
+.checkbox:active .box { transform: scale(.9); }
 .checkbox input:checked + .box {
   background: var(--accent-fill);
   border-color: var(--accent);
@@ -234,11 +268,11 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   width: 42px;
   height: 22px;
   flex: 0 0 42px;
-  border-radius: 11px;
+  border-radius: var(--radius-pill);
   background: var(--surface-alt);
   box-shadow: inset 0 0 0 1px var(--border);
   position: relative;
-  transition: background .16s ease, box-shadow .16s ease;
+  transition: background var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard);
 }
 .switch .track i {
   position: absolute;
@@ -248,7 +282,8 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   height: 16px;
   border-radius: 50%;
   background: var(--text-muted);
-  transition: transform .16s ease, background .16s ease;
+  /* Apple 开关：滑块带一点回弹 */
+  transition: transform var(--dur-base) var(--ease-spring), background var(--dur-base) var(--ease-standard);
 }
 .switch input:checked + .track { background: var(--accent-fill); box-shadow: 0 0 0 3px var(--accent-soft); }
 .switch input:checked + .track i { transform: translateX(20px); background: #fff; }
@@ -258,17 +293,22 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
 .listbox {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 4px;
   overflow-y: auto;
 }
 .listbox-item {
-  border-radius: 7px;
+  /* 内层圆角 = 外层 - 内边距，保持同心圆角（Apple 的连续曲率） */
+  border-radius: var(--radius-md);
   padding: 8px 10px;
   cursor: pointer;
-  transition: background .12s ease, box-shadow .12s ease;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard),
+    transform var(--dur-base) var(--ease-spring);
 }
 .listbox-item:hover { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.listbox-item:active { transform: scale(.985); }
 .listbox-item.selected { background: var(--accent-fill); color: var(--on-accent); }
 .listbox-item.selected .muted { color: rgba(255, 255, 255, .8); }
 
@@ -277,17 +317,18 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   height: 6px;
   width: 100%;
   background: var(--surface-alt);
-  border-radius: 3px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 .progressbar > span {
   display: block;
   height: 100%;
   background: linear-gradient(90deg, var(--accent), var(--accent-hover));
-  border-radius: 3px;
-  transition: width .25s ease;
+  border-radius: var(--radius-pill);
+  /* 进度变化也用同一条阻尼曲线，走起来更顺 */
+  transition: width var(--dur-slow) var(--ease-out-soft);
 }
-.progressbar.thick { height: 10px; border-radius: 5px; }
+.progressbar.thick { height: 10px; border-radius: var(--radius-xs); }
 .progressbar.indeterminate > span {
   width: 35% !important;
   animation: pb-slide 1.1s ease-in-out infinite;
@@ -305,7 +346,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
 }
 .combobox .trigger {
   min-height: 40px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   border: 1.5px solid var(--border);
   padding: 9px 34px 9px 12px;
@@ -341,7 +382,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   max-height: 260px;
   overflow-y: auto;
   padding: 6px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-alt);
   border: 1px solid var(--border);
   box-shadow: var(--card-shadow);
@@ -352,7 +393,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   margin: 2px 0;
   padding: 9px 12px;
   cursor: pointer;
@@ -379,7 +420,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   left: 8px;
   right: 8px;
   top: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--accent-fill);
   pointer-events: none;
   z-index: 0;
@@ -388,15 +429,17 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   transition: none;
 }
 .nav-indicator.ready {
+  /* Apple 的高亮块跟随：位移用带阻尼的曲线，收尾有一点点「吸附」感 */
   transition:
-    transform .26s cubic-bezier(.33, 1, .68, 1),
-    opacity .18s ease;
+    transform var(--dur-base) var(--ease-standard),
+    height var(--dur-base) var(--ease-standard),
+    opacity var(--dur-fast) var(--ease-standard);
 }
 
 .navbtn {
   display: flex;
   align-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   margin: 3px 8px;
   padding: 11px 12px;
   color: var(--text-muted);
@@ -409,30 +452,31 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   white-space: nowrap;
   overflow: hidden;
   transition:
-    background .18s cubic-bezier(.4, 0, .2, 1),
-    color .18s cubic-bezier(.4, 0, .2, 1);
+    background var(--dur-base) var(--ease-standard),
+    color var(--dur-base) var(--ease-standard),
+    transform var(--dur-base) var(--ease-spring);
 }
-.navbtn:hover { background: var(--accent-soft); color: var(--text); }
-/* 按下：轻微压暗，比缩放更「跟手」 */
-.navbtn:active { filter: brightness(.92); }
+.navbtn:hover { background: var(--accent-soft); color: var(--text); transform: translateX(2px); }
+/* 按下：轻微压暗 + 缩一点，比纯变色更「跟手」 */
+.navbtn:active { filter: brightness(.92); transform: scale(.985); }
 .navbtn.active { color: var(--on-accent); }
 /* 选中项不再自己画背景（交给滑动块），悬停时不盖住高亮 */
-.navbtn.active:hover { background: transparent; }
+.navbtn.active:hover { background: transparent; transform: none; }
 /* 折叠按钮不显示指示条 */
 .navbtn .icon {
   width: 20px;
   height: 20px;
   flex: 0 0 20px;
   color: inherit;
-  transition: transform .22s cubic-bezier(.4, 0, .2, 1);
+  transition: transform var(--dur-base) var(--ease-spring);
 }
-.navbtn:hover .icon { transform: scale(1.06); }
+.navbtn:hover .icon { transform: scale(1.08); }
 .navbtn.active .icon { transform: scale(1.02); }
 .navbtn .label { margin-left: 10px; font-size: 13px; }
 
 /* ============ 药丸式分类标签 ChipButton ============ */
 .chip {
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 8px 16px;
   margin: 0 8px 8px 0;
   background: var(--surface);
@@ -440,9 +484,14 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   color: var(--text-muted);
   cursor: pointer;
   font-size: 13px;
-  transition: background .12s ease, color .12s ease, border-color .12s ease;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    transform var(--dur-base) var(--ease-spring);
 }
 .chip:hover { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text); }
+.chip:active { transform: scale(.96); }
 .chip.active {
   background: var(--accent-fill);
   border-color: var(--accent);
@@ -455,7 +504,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   display: block;
   width: 100%;
   text-align: left;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   margin-bottom: 4px;
   padding: 12px 14px 12px 18px;
   background: transparent;
@@ -479,7 +528,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   top: 50%;
   width: 3px;
   height: 0;
-  border-radius: 0 3px 3px 0;
+  border-radius: 0 var(--radius-2xs) var(--radius-2xs) 0;
   background: var(--accent);
   box-shadow: 0 0 10px var(--accent-glow);
   transform: translateY(-50%);
@@ -508,15 +557,19 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
 .loader-card {
   display: flex;
   gap: 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--surface-alt);
   border: 1.5px solid transparent;
   padding: 14px;
   margin-bottom: 8px;
   cursor: pointer;
-  transition: background .12s ease, border-color .12s ease;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    transform var(--dur-base) var(--ease-spring);
 }
-.loader-card:hover { background: var(--accent-soft); }
+.loader-card:hover { background: var(--accent-soft); transform: translateY(-1px); }
+.loader-card:active { transform: scale(.99); }
 .loader-card.active { border-color: var(--accent); background: var(--accent-soft); }
 .loader-card .radio {
   width: 18px;
@@ -528,7 +581,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: border-color .12s ease;
+  transition: border-color var(--dur-fast) var(--ease-standard);
 }
 .loader-card.active .radio { border-color: var(--accent); }
 .loader-card .radio i {
@@ -537,7 +590,8 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   border-radius: 50%;
   background: var(--accent-fill);
   transform: scale(0);
-  transition: transform .12s ease;
+  /* 选中圆点弹出来：Apple 的开关也是这个手感 */
+  transition: transform var(--dur-base) var(--ease-spring);
 }
 .loader-card.active .radio i { transform: scale(1); }
 .loader-card .body { flex: 1; min-width: 0; }
@@ -545,10 +599,13 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
 /* ============ 卡片 Card ============ */
 .card {
   background: var(--surface);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 24px;
   box-shadow: var(--card-shadow);
   border: 1px solid rgba(var(--border-rgb), calc(0.4 * var(--ui-alpha)));
+  /* 卡片本身不做 transform 过渡：大量卡片同时带 will-change 会掉帧，
+     统一的顺滑感交给内容层的淡入 / 高亮块的阻尼位移。 */
+  transition: box-shadow var(--dur-base) var(--ease-standard);
 }
 
 /* ============ 滑块 Slider ============ */
@@ -561,7 +618,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
 }
 .slider::-webkit-slider-runnable-track {
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-pill);
   background: var(--surface-alt);
 }
 .slider::-webkit-slider-thumb {
@@ -573,7 +630,9 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   background: var(--accent-fill);
   border: 2px solid var(--on-accent);
   box-shadow: 0 1px 6px var(--accent-glow);
+  transition: transform var(--dur-fast) var(--ease-spring);
 }
+.slider:active::-webkit-slider-thumb { transform: scale(1.12); }
 .slider:disabled::-webkit-slider-thumb { background: var(--text-muted); box-shadow: none; }
 
 /* ============ 通用文本 ============ */
@@ -593,7 +652,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
 .badge {
   display: inline-block;
   font-size: 10px;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   padding: 1px 5px;
   background: var(--surface-alt);
   color: var(--text-muted);
@@ -605,7 +664,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
 .segmented {
   display: inline-flex;
   padding: 3px;
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
   background: var(--surface-alt);
   box-shadow: inset 0 0 0 1px var(--border);
 }
@@ -616,7 +675,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   font-family: var(--font);
   font-size: 12px;
   padding: 6px 14px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background .12s ease, color .12s ease;
 }
@@ -641,7 +700,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   max-height: 82vh;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   box-shadow: 0 0 60px rgba(0, 0, 0, .55);
   display: flex;
   flex-direction: column;
@@ -666,7 +725,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   width: 28px;
   height: 28px;
   display: flex;
@@ -682,7 +741,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   align-items: center;
   gap: 10px;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   font-size: 13px;
   color: var(--text-muted);
   transition: background .16s ease, color .16s ease;
@@ -740,7 +799,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   gap: 12px;
 }
 .skin-card {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-alt);
   border: 2px solid transparent;
   padding: 10px 6px;
@@ -769,7 +828,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
 }
 ::-webkit-scrollbar-thumb {
   background: rgba(154, 160, 174, .28);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 4px solid transparent;
   background-clip: content-box;
   transition: background .15s ease;
@@ -792,9 +851,43 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   background: transparent;
 }
 
-/* ============ 过渡 ============ */
+/* 下载坞展开 / 收起：从右下角「长」出来，带 Apple 的回弹 */
+.dock-in-enter-active {
+  transition:
+    opacity var(--dur-base) var(--ease-standard),
+    transform var(--dur-slow) var(--ease-spring);
+  transform-origin: 100% 100%;
+}
+.dock-in-leave-active {
+  transition:
+    opacity var(--dur-fast) var(--ease-standard),
+    transform var(--dur-base) var(--ease-standard);
+  transform-origin: 100% 100%;
+}
+.dock-in-enter-from,
+.dock-in-leave-to {
+  opacity: 0;
+  transform: translateY(12px) scale(.9);
+}
+
+/* 浮动按钮出现 / 消失：轻微上浮淡入，不打断视线 */
+.fab-in-enter-active {
+  transition:
+    opacity var(--dur-base) var(--ease-standard),
+    transform var(--dur-slow) var(--ease-spring);
+}
+.fab-in-leave-active {
+  transition:
+    opacity var(--dur-fast) var(--ease-standard),
+    transform var(--dur-base) var(--ease-standard);
+}
+.fab-in-enter-from,
+.fab-in-leave-to {
+  opacity: 0;
+  transform: translateY(10px) scale(.86);
+}
 .fade-enter-active,
-.fade-leave-active { transition: opacity .18s ease; }
+.fade-leave-active { transition: opacity var(--dur-base) var(--ease-standard); }
 .fade-enter-from,
 .fade-leave-to { opacity: 0; }
 /* ---------- 页面切换 ----------
@@ -807,9 +900,10 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
  */
 .panel-fwd-enter-active,
 .panel-back-enter-active {
+  /* Apple 风格：位移不长、阻尼更软，读起来像「滑进来」而不是「飞进来」 */
   transition:
-    opacity calc(.42s * var(--anim-scale, 1)) cubic-bezier(.22, 1, .36, 1),
-    transform calc(.42s * var(--anim-scale, 1)) cubic-bezier(.22, 1, .36, 1);
+    opacity var(--dur-slow) var(--ease-out-soft),
+    transform var(--dur-slow) var(--ease-out-soft);
   will-change: opacity, transform;
   backface-visibility: hidden;
 }
@@ -821,8 +915,8 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
   inset: 0;
   pointer-events: none;
   transition:
-    opacity calc(.24s * var(--anim-scale, 1)) ease,
-    transform calc(.24s * var(--anim-scale, 1)) ease;
+    opacity var(--dur-base) var(--ease-standard),
+    transform var(--dur-base) var(--ease-standard);
   will-change: opacity, transform;
   backface-visibility: hidden;
 }
@@ -833,28 +927,28 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
 .panel-back-leave-active { transform-origin: 16% 50%; }
 
 /* 第 1 层：整页纵深推进 */
-.panel-fwd-enter-from { opacity: 0; transform: translateX(40px) rotateY(-7deg) scale(.97); }
-.panel-fwd-leave-to { opacity: 0; transform: translateX(-26px) rotateY(5deg) scale(.94); }
-.panel-back-enter-from { opacity: 0; transform: translateX(-40px) rotateY(7deg) scale(.97); }
-.panel-back-leave-to { opacity: 0; transform: translateX(26px) rotateY(-5deg) scale(.94); }
+.panel-fwd-enter-from { opacity: 0; transform: translateX(24px) scale(.985); }
+.panel-fwd-leave-to { opacity: 0; transform: translateX(-16px) scale(.975); }
+.panel-back-enter-from { opacity: 0; transform: translateX(-24px) scale(.985); }
+.panel-back-leave-to { opacity: 0; transform: translateX(16px) scale(.975); }
 
-/* 第 2 层：页内直接子块错峰上浮 */
+/* 第 2 层：页内直接子块错峰上浮（位移更小，节奏更紧凑） */
 @keyframes panel-layer-rise {
-  from { opacity: 0; transform: translateY(16px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .panel-fwd-enter-active > *,
 .panel-back-enter-active > * {
-  animation: panel-layer-rise calc(.4s * var(--anim-scale, 1)) cubic-bezier(.22, 1, .36, 1) both;
+  animation: panel-layer-rise var(--dur-slow) var(--ease-out-soft) both;
 }
 .panel-fwd-enter-active > *:nth-child(2),
-.panel-back-enter-active > *:nth-child(2) { animation-delay: calc(.05s * var(--anim-scale, 1)); }
+.panel-back-enter-active > *:nth-child(2) { animation-delay: calc(.04s * var(--anim-scale, 1)); }
 .panel-fwd-enter-active > *:nth-child(3),
-.panel-back-enter-active > *:nth-child(3) { animation-delay: calc(.1s * var(--anim-scale, 1)); }
+.panel-back-enter-active > *:nth-child(3) { animation-delay: calc(.08s * var(--anim-scale, 1)); }
 .panel-fwd-enter-active > *:nth-child(4),
-.panel-back-enter-active > *:nth-child(4) { animation-delay: calc(.14s * var(--anim-scale, 1)); }
+.panel-back-enter-active > *:nth-child(4) { animation-delay: calc(.12s * var(--anim-scale, 1)); }
 .panel-fwd-enter-active > *:nth-child(5),
-.panel-back-enter-active > *:nth-child(5) { animation-delay: calc(.18s * var(--anim-scale, 1)); }
+.panel-back-enter-active > *:nth-child(5) { animation-delay: calc(.16s * var(--anim-scale, 1)); }
 
 /* ================= 磨砂玻璃 =================
  * 开启「窗口半透明」后：
@@ -864,8 +958,7 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
  */
 html.frost-mode .titlebar,
 html.frost-mode .sidebar,
-html.frost-mode .card,
-html.frost-mode .download-dock {
+html.frost-mode .card {
   -webkit-backdrop-filter: blur(26px) saturate(1.35);
   backdrop-filter: blur(26px) saturate(1.35);
 }
@@ -926,7 +1019,7 @@ html.liquid-mode .window {
     radial-gradient(120% 90% at 100% -25%, rgba(var(--accent-rgb), .10), transparent 68%),
     radial-gradient(95% 75% at 45% 135%, rgba(var(--accent-rgb), .07), transparent 70%);
   border: 1px solid rgba(255, 255, 255, .16);
-  border-radius: 18px;
+  border-radius: var(--radius-xl);
   box-shadow:
     0 30px 80px rgba(0, 0, 0, .42),
     /* 上缘镜面线 + 24px 内缘透镜亮带（Atrium：光来自上方，上缘最亮） */
@@ -996,7 +1089,7 @@ html.liquid-mode .body::before {
    Atrium Liquid 预设：透明度 0.95、模糊 0.5、边缘 24px、色散 0.3、高光 0.8。 */
 html.liquid-mode.frost-mode .window {
   /* 圆角对齐 Windows 默认的 8px，避免 CSS 与系统圆角错位露出缝隙 */
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   border: none;
   overflow: hidden;
   /* 中心保持通透，但要压住背后的桌面亮度：文字固定为浅色，无法像 Atrium 那样自适应墨色 */
@@ -1138,7 +1231,7 @@ html.liquid-mode .card:hover::before { opacity: 1; }
 html.liquid-mode .listbox {
   background-color: rgba(var(--surface-rgb), calc(.44 + .24 * var(--ui-alpha)));
   border: 1px solid rgba(255, 255, 255, .10);
-  border-radius: 18px;
+  border-radius: var(--radius-xl);
   box-shadow:
     0 14px 34px -16px rgba(0, 0, 0, .35),
     inset 0 1px 0 rgba(255, 255, 255, .30),
@@ -1148,7 +1241,7 @@ html.liquid-mode .listbox {
 }
 
 html.liquid-mode .btn {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-image:
     linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .02) 46%, rgba(0, 0, 0, .06));
   box-shadow:
@@ -1201,7 +1294,7 @@ html.liquid-mode .segmented {
 }
 
 html.liquid-mode .navbtn {
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   transition: background .22s ease, transform .24s cubic-bezier(.22, 1, .36, 1);
 }html.liquid-mode .navbtn:hover { transform: translateX(2px) scale(1.015); }
 html.liquid-mode .navbtn .icon {
@@ -1300,7 +1393,7 @@ html.liquid-mode .nav-indicator::after {
 
 html.liquid-mode .chip,
 html.liquid-mode .vnav {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, .30),
     inset 0 -1px 0 rgba(255, 255, 255, .06);
@@ -1341,7 +1434,7 @@ html.liquid-mode .vnav {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 10px 12px;
   font-size: 12px;
   line-height: 1.65;
@@ -1384,7 +1477,7 @@ html.liquid-mode .vnav {
 .bg-preview {
   margin-top: 10px;
   height: 108px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background-color: var(--surface-alt);
   background-size: cover;
@@ -1398,7 +1491,7 @@ html.liquid-mode .vnav {
   bottom: 8px;
   font-size: 11px;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: rgba(0, 0, 0, .55);
   color: #fff;
 }
@@ -1420,7 +1513,7 @@ html.liquid-mode .vnav {
 .alpha-preview {
   margin-top: 10px;
   height: 56px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   position: relative;
   overflow: hidden;
   background-image:
@@ -1460,7 +1553,7 @@ html.liquid-mode .vnav {
   justify-content: space-between;
   gap: 16px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface-alt);
   box-shadow: inset 0 0 0 1px var(--border);
 }
@@ -1476,7 +1569,7 @@ html.liquid-mode .vnav {
   height: 17px;
   padding: 0 5px;
   box-sizing: border-box;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: #ff5a5a;
   color: #fff;
   font-size: 10px;

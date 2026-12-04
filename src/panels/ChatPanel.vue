@@ -726,7 +726,7 @@ defineExpose({})
 /* ---------- 通用按钮 ---------- */
 .chat-btn {
   padding: 8px 16px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid rgba(var(--border-rgb), 0.95);
   background: rgba(var(--surface-rgb), 0.6);
   color: var(--text);
@@ -772,7 +772,7 @@ defineExpose({})
   width: min(720px, 100%);
   height: fit-content;
   padding: 26px 28px 24px;
-  border-radius: 20px;
+  border-radius: 24px;
   background:
     radial-gradient(120% 130% at 10% -20%, rgba(var(--accent-rgb), 0.16), transparent 58%),
     rgba(var(--surface-rgb), 0.6);
@@ -795,7 +795,7 @@ defineExpose({})
   align-items: center;
   gap: 18px;
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: 18px;
   border: 1px dashed rgba(var(--accent-rgb), 0.45);
   background: rgba(var(--accent-rgb), 0.07);
   margin-bottom: 18px;
@@ -873,7 +873,7 @@ defineExpose({})
 .field-input {
   height: 38px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid rgba(var(--border-rgb), 0.95);
   background: rgba(var(--surface-rgb), 0.5);
   color: var(--text);
@@ -926,7 +926,7 @@ defineExpose({})
 .chat-error {
   margin-top: 14px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   font-size: 12px;
   color: #ff8f8f;
   background: rgba(255, 90, 90, 0.1);
@@ -953,7 +953,7 @@ defineExpose({})
   flex-direction: column;
   min-height: 0;
   padding: 12px;
-  border-radius: 18px;
+  border-radius: 22px;
   background: rgba(var(--surface-rgb), 0.55);
   border: 1px solid rgba(var(--border-rgb), 0.95);
   overflow: auto;
@@ -979,7 +979,7 @@ defineExpose({})
   align-items: center;
   gap: 10px;
   padding: 9px 8px;
-  border-radius: 12px;
+  border-radius: 16px;
   cursor: pointer;
   border: 1px solid transparent;
   transition: background 0.16s ease, border-color 0.16s ease;
@@ -1002,7 +1002,7 @@ defineExpose({})
   width: 34px;
   height: 34px;
   flex: 0 0 34px;
-  border-radius: 11px;
+  border-radius: 15px;
   display: grid;
   place-items: center;
   font-size: 13px;
@@ -1069,7 +1069,7 @@ defineExpose({})
 .invite-btn {
   width: 100%;
   padding: 8px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px dashed rgba(var(--accent-rgb), 0.45);
   background: rgba(var(--accent-rgb), 0.08);
   color: var(--text);
@@ -1092,7 +1092,7 @@ defineExpose({})
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-radius: 18px;
+  border-radius: 22px;
   background: rgba(var(--surface-rgb), 0.55);
   border: 1px solid rgba(var(--border-rgb), 0.95);
   overflow: hidden;
@@ -1148,7 +1148,7 @@ defineExpose({})
 }
 .msg-bubble {
   padding: 9px 13px;
-  border-radius: 14px;
+  border-radius: 18px;
   font-size: 13px;
   line-height: 1.6;
   word-break: break-word;
@@ -1183,7 +1183,7 @@ defineExpose({})
   display: block;
   max-width: 260px;
   max-height: 220px;
-  border-radius: 9px;
+  border-radius: 13px;
   object-fit: cover;
 }
 .msg-file {
@@ -1204,7 +1204,7 @@ defineExpose({})
 .file-save {
   margin-top: 7px;
   padding: 4px 10px;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid rgba(var(--border-rgb), 0.9);
   background: rgba(255, 255, 255, 0.12);
   color: inherit;
@@ -1239,7 +1239,7 @@ defineExpose({})
   height: 30px;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: 13px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);
@@ -1260,7 +1260,7 @@ defineExpose({})
 }
 .tts-box {
   padding: 12px;
-  border-radius: 12px;
+  border-radius: 16px;
   border: 1px solid rgba(var(--border-rgb), 0.9);
   background: rgba(var(--surface-rgb), 0.7);
   display: flex;
@@ -1278,7 +1278,7 @@ defineExpose({})
 .tts-text {
   resize: none;
   padding: 9px 11px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid rgba(var(--border-rgb), 0.95);
   background: rgba(var(--surface-rgb), 0.6);
   color: var(--text);
@@ -1302,7 +1302,7 @@ defineExpose({})
   max-height: 120px;
   resize: none;
   padding: 9px 12px;
-  border-radius: 11px;
+  border-radius: 15px;
   border: 1px solid rgba(var(--border-rgb), 0.95);
   background: rgba(var(--surface-rgb), 0.6);
   color: var(--text);

@@ -230,7 +230,7 @@ function useSeed(seed) {
   max-height: calc(100% - 24px);
   overflow-y: auto;
   padding: 14px;
-  border-radius: 12px;
+  border-radius: 16px;
   border: 1px solid rgba(var(--border-rgb), 0.9);
   background: rgba(var(--surface-rgb), 0.98);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
@@ -242,14 +242,14 @@ function useSeed(seed) {
 .ss-title { font-size: 15px; font-weight: 700; }
 .ss-close {
   border: none; background: transparent; color: var(--text-muted);
-  cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 6px;
+  cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 9px;
 }
 .ss-close:hover { background: var(--hover); color: var(--text); }
 .ss-form { display: flex; gap: 10px; }
 .ss-field { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .ss-label { font-size: 12px; color: var(--text-muted); }
 .ss-input {
-  padding: 6px 8px; border-radius: 8px; font-size: 13px;
+  padding: 6px 8px; border-radius: 12px; font-size: 13px;
   border: 1px solid rgba(var(--border-rgb), 0.9);
   background: rgba(var(--surface-alt-rgb), 0.6); color: var(--text);
 }
@@ -264,10 +264,10 @@ function useSeed(seed) {
   cursor: pointer;
 }
 .ss-chip.active { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.15); }
-.ss-swatch { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
+.ss-swatch { width: 10px; height: 10px; border-radius: 6px; flex: 0 0 auto; }
 .ss-actions { display: flex; gap: 10px; }
 .ss-btn {
-  flex: 1; padding: 9px 0; border-radius: 8px; font-size: 13px;
+  flex: 1; padding: 9px 0; border-radius: 12px; font-size: 13px;
   border: 1px solid rgba(var(--border-rgb), 0.9);
   background: rgba(var(--surface-alt-rgb), 0.6); color: var(--text); cursor: pointer;
 }
@@ -276,7 +276,7 @@ function useSeed(seed) {
 .ss-progress { font-size: 12px; color: var(--text-muted); }
 .ss-results { display: flex; flex-direction: column; gap: 6px; }
 .ss-result {
-  padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  padding: 8px 10px; border-radius: 12px; cursor: pointer;
   border: 1px solid rgba(var(--border-rgb), 0.8);
   background: rgba(var(--surface-alt-rgb), 0.4);
 }

@@ -124,7 +124,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
   transform: translateX(-50%);
   z-index: 90;
   padding: 8px 16px;
-  border-radius: 10px;
+  border-radius: 14px;
   font-size: 12.5px;
   color: rgba(238, 242, 255, 0.92);
   background: rgba(24, 30, 44, 0.92);

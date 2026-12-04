@@ -316,7 +316,7 @@ onActivated(refreshUpdateState)
   justify-content: space-between;
   padding: 12px 16px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 10px;
+  border-radius: 14px;
   background: rgba(var(--surface-alt-rgb), 0.5);
 }
 .about-val {
@@ -333,7 +333,7 @@ onActivated(refreshUpdateState)
 .log-entry {
   padding: 14px 16px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 12px;
+  border-radius: 16px;
   background: rgba(var(--surface-alt-rgb), 0.45);
 }
 .log-head {
@@ -351,7 +351,7 @@ onActivated(refreshUpdateState)
   font-size: 10.5px;
   font-weight: 600;
   color: var(--accent);
-  border-radius: 6px;
+  border-radius: 9px;
   background: rgba(var(--accent-rgb, 96, 140, 255), 0.14);
   border: 1px solid rgba(var(--accent-rgb, 96, 140, 255), 0.3);
 }
@@ -387,7 +387,7 @@ onActivated(refreshUpdateState)
   cursor: pointer;
   overflow: hidden;
   border: 1px solid rgba(var(--border-rgb), 0.85);
-  border-radius: 14px;
+  border-radius: 18px;
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 58%),
     rgba(var(--surface-alt-rgb), 0.5);
@@ -430,7 +430,7 @@ onActivated(refreshUpdateState)
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: 16px;
   color: var(--accent);
   background: rgba(var(--accent-rgb, 96, 140, 255), 0.12);
   border: 1px solid rgba(var(--accent-rgb, 96, 140, 255), 0.25);
@@ -510,7 +510,7 @@ onActivated(refreshUpdateState)
   max-width: 620px;
   padding: 14px 16px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 12px;
+  border-radius: 16px;
   background: rgba(var(--surface-alt-rgb), 0.45);
 }
 .update-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -539,7 +539,7 @@ onActivated(refreshUpdateState)
   align-self: flex-start;
   padding: 6px 12px;
   font-size: 12.5px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid rgba(240, 120, 175, 0.32);
   background: linear-gradient(135deg, rgba(240, 120, 175, 0.14), rgba(230, 160, 80, 0.12));
 }
@@ -565,7 +565,7 @@ onActivated(refreshUpdateState)
   max-width: 620px;
   padding: 12px 14px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 12px;
+  border-radius: 16px;
   background: rgba(var(--surface-alt-rgb), 0.45);
   transition: transform 0.24s cubic-bezier(0.22, 0.8, 0.26, 1), border-color 0.24s ease, box-shadow 0.24s ease;
 }
@@ -580,7 +580,7 @@ onActivated(refreshUpdateState)
   flex: none;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: 16px;
   color: #eafff7;
   background: linear-gradient(145deg, #3ec6a0, #3d8ee8);
   box-shadow:

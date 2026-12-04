@@ -771,7 +771,7 @@ onBeforeUnmount(() => {
   z-index: 46;
   min-width: 168px;
   padding: 6px;
-  border-radius: 11px;
+  border-radius: 15px;
   border: 1px solid rgba(var(--border-rgb, 58, 59, 71), 0.75);
   background: rgba(var(--surface-rgb, 37, 38, 46), 0.97);
   backdrop-filter: blur(18px) saturate(1.4);
@@ -790,7 +790,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 8px 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
   color: var(--text, #e8ebf2);
   font-size: 12px;
@@ -818,7 +818,7 @@ onBeforeUnmount(() => {
   width: 52px;
   height: 52px;
   flex: 0 0 52px;
-  border-radius: 16px;
+  border-radius: 20px;
   background:
     radial-gradient(90% 90% at 30% 18%, rgba(255, 255, 255, .5), transparent 55%),
     linear-gradient(150deg, rgba(var(--accent-rgb), .95), var(--accent-fill));
@@ -983,7 +983,7 @@ onBeforeUnmount(() => {
   width: 64px;
   height: 64px;
   margin-bottom: 6px;
-  border-radius: 20px;
+  border-radius: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1029,7 +1029,7 @@ onBeforeUnmount(() => {
   margin-left: 4px;
   padding: 3px 9px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: 11px;
   background: transparent;
   color: var(--text-muted);
   font-size: 11px;
@@ -1043,7 +1043,7 @@ onBeforeUnmount(() => {
   max-width: 76%;
   min-width: 0;
   padding: 10px 14px;
-  border-radius: 16px;
+  border-radius: 20px;
   font-size: 14px;
   line-height: 1.62;
   white-space: pre-wrap;
@@ -1075,7 +1075,7 @@ onBeforeUnmount(() => {
   font-size: 12.5px;
   background: rgba(var(--border-rgb), 0.5);
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: 7px;
 }
 .ai-msg-bubble :deep(.md-code-wrap) {
   position: relative;
@@ -1084,7 +1084,7 @@ onBeforeUnmount(() => {
 .ai-msg-bubble :deep(.md-pre) {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: rgba(var(--bg-rgb), 0.7);
   overflow-x: auto;
 }
@@ -1095,7 +1095,7 @@ onBeforeUnmount(() => {
   z-index: 2;
   padding: 3px 9px;
   font-size: 11px;
-  border-radius: 6px;
+  border-radius: 9px;
   border: 1px solid rgba(var(--border-rgb), 0.9);
   background: rgba(var(--surface-rgb), 0.9);
   color: var(--text-muted);
@@ -1135,11 +1135,11 @@ onBeforeUnmount(() => {
   margin: 6px 0; padding: 4px 10px;
   border-left: 3px solid var(--accent-line);
   color: var(--text-muted); background: rgba(var(--border-rgb), .3);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 9px 9px 0;
 }
 .ai-msg-bubble :deep(.md-hr) { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
 .ai-msg-bubble :deep(.md-a) { color: var(--accent); text-decoration: underline; word-break: break-all; }
-.ai-msg-bubble :deep(.md-img) { max-width: 100%; height: auto; border-radius: 8px; margin: 4px 0; display: block; }
+.ai-msg-bubble :deep(.md-img) { max-width: 100%; height: auto; border-radius: 12px; margin: 4px 0; display: block; }
 .ai-msg-bubble :deep(del) { opacity: .6; }
 .ai-msg-bubble :deep(.md-table) {
   border-collapse: collapse; margin: 8px 0; font-size: 12.5px;
@@ -1177,7 +1177,7 @@ onBeforeUnmount(() => {
     radial-gradient(120% 160% at 50% 0%, rgba(var(--accent-rgb), .1), transparent 60%),
     rgba(var(--surface-rgb), .78);
   border: 1px solid rgba(var(--border-rgb), .9);
-  border-radius: 16px;
+  border-radius: 20px;
   padding: 10px;
   box-shadow: 0 10px 28px -20px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .1);
   backdrop-filter: blur(14px) saturate(1.4);
@@ -1207,7 +1207,7 @@ onBeforeUnmount(() => {
   flex: 0 0 auto;
   width: 38px;
   height: 38px;
-  border-radius: 11px;
+  border-radius: 15px;
   border: 1px solid rgba(var(--border-rgb), .9);
   background: transparent;
   color: var(--text-muted);
@@ -1230,7 +1230,7 @@ onBeforeUnmount(() => {
 .ai-msg-image { max-width: 76%; }
 .ai-msg-image img {
   max-width: 100%;
-  border-radius: 12px;
+  border-radius: 16px;
   border: 1px solid var(--border);
   cursor: pointer;
   display: block;
@@ -1240,7 +1240,7 @@ onBeforeUnmount(() => {
   flex: 0 0 auto;
   padding: 9px 22px;
   border: none;
-  border-radius: 11px;
+  border-radius: 15px;
   font-size: 14px;
   font-weight: 700;
   letter-spacing: .3px;
@@ -1366,7 +1366,7 @@ onBeforeUnmount(() => {
     rgba(var(--bg-rgb), 0.88);
   backdrop-filter: blur(18px) saturate(1.3);
   -webkit-backdrop-filter: blur(18px) saturate(1.3);
-  border-radius: 14px;
+  border-radius: 18px;
   cursor: pointer;
   user-select: none;
 }

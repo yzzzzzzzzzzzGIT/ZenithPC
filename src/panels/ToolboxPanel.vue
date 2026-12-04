@@ -963,7 +963,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid var(--border);
   background: var(--surface);
   cursor: pointer;
@@ -983,7 +983,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid var(--border);
   background: var(--surface);
 }
@@ -1000,7 +1000,7 @@ onUnmounted(() => {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -1028,7 +1028,7 @@ onUnmounted(() => {
 .diag { margin-top: 4px; }
 .diag-item {
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--warn-soft);
   border: 1px solid var(--warn-line);
   margin-top: 8px;
@@ -1043,7 +1043,7 @@ onUnmounted(() => {
   max-height: 320px;
   overflow: auto;
   background: var(--surface-alt);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 12px;
   font-size: 11px;
   line-height: 1.5;

@@ -552,7 +552,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   padding: 7px 8px;
-  border-radius: 7px;
+  border-radius: 11px;
   cursor: pointer;
   transition: background .12s ease;
 }
@@ -571,7 +571,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
-  border-radius: 5px;
+  border-radius: 8px;
   font-size: 11px;
   line-height: 1;
   padding: 2px 5px;
@@ -599,7 +599,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 12px;
   background: var(--surface-alt);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 14px;
   margin: 4px 0 18px;
 }
@@ -664,7 +664,7 @@ onBeforeUnmount(() => {
   max-height: 220px;
   overflow: auto;
   background: var(--surface-alt);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 10px;
   font-size: 11px;
   line-height: 1.5;

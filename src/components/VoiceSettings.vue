@@ -328,7 +328,7 @@ async function preview() {
   height: 28px;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: 13px;
   border: 1px solid var(--border-rgb, rgba(255, 255, 255, 0.12));
   background: rgba(255, 255, 255, 0.05);
   color: var(--text, #e8ebf2);
@@ -382,7 +382,7 @@ async function preview() {
 .vs-search {
   width: 100%;
   padding: 8px 11px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid var(--border-rgb, rgba(255, 255, 255, 0.12));
   background: rgba(255, 255, 255, 0.05);
   color: var(--text, #e8ebf2);
@@ -459,7 +459,7 @@ async function preview() {
   justify-content: space-between;
   gap: 6px;
   padding: 9px 11px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid var(--border-rgb, rgba(255, 255, 255, 0.1));
   background: rgba(255, 255, 255, 0.04);
   font-size: 12px;
@@ -551,7 +551,7 @@ async function preview() {
 .vs-preview {
   flex: 1;
   padding: 9px 14px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: none;
   cursor: pointer;
   font-size: 12px;
@@ -575,7 +575,7 @@ async function preview() {
 }
 .vs-reset {
   padding: 9px 14px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid var(--border-rgb, rgba(255, 255, 255, 0.12));
   background: rgba(255, 255, 255, 0.04);
   color: var(--text, #e8ebf2);

@@ -236,7 +236,7 @@ onMounted(async () => {
   gap: 12px;
   padding: 10px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 10px;
+  border-radius: 14px;
   background: rgba(var(--surface-alt-rgb), 0.5);
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
@@ -251,7 +251,7 @@ onMounted(async () => {
   width: 48px;
   height: 48px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
   background: rgba(var(--accent-rgb), 0.15);
 }
@@ -331,7 +331,7 @@ onMounted(async () => {
 .tm-node-body {
   background: rgba(var(--surface-alt-rgb), 0.5);
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 10px 12px;
 }
 

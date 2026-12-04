@@ -330,7 +330,7 @@ select.textbox { cursor: pointer; }
   align-items: center;
   gap: 8px;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface-alt);
   font-size: 12px;

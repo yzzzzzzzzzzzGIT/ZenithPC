@@ -1,5 +1,5 @@
 <template>
-  <div class="window">
+  <div class="window" :class="{ maximized }">
     <!-- 液态玻璃折射滤镜：供 backdrop-filter: url(#lg-refract) 使用 -->
     <svg class="lg-defs" aria-hidden="true" focusable="false">
       <defs>
@@ -131,7 +131,7 @@
 
     <!-- 右下角下载任务 -->
     <div class="download-dock">
-      <transition name="fade">
+      <transition name="dock-in">
         <div v-if="dockOpen" class="dock-panel">
           <div class="dock-head">
             <span>{{ t('dock.title') }}</span>
@@ -186,7 +186,7 @@
 
       <div class="dock-actions">
         <!-- 游戏运行中：强制结束 Minecraft 进程 -->
-        <transition name="fade">
+        <transition name="fab-in">
           <button
             v-if="gameRunning"
             class="stop-fab"
@@ -201,7 +201,7 @@
         </transition>
 
         <!-- 下载按钮：无下载任务 10 秒后自动隐藏 -->
-        <transition name="fade">
+        <transition name="fab-in">
           <button
             v-if="dockVisible"
             class="dock-fab"
@@ -1124,12 +1124,25 @@ function toFileUrl(p) {
   width: 100%;
   height: 100%;
   background: var(--bg);
-  border-radius: 10px;
+  /* Apple 风格：整窗大圆角。原生形状由 main.js 的 setShape 同步成同一个半径，
+     两边必须一致，否则系统圆角会在大圆角上切出「台阶」。 */
+  border-radius: var(--win-radius);
   border: 1px solid var(--border);
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  /* 圆角边缘更柔和：用高光描边代替硬边框 */
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .04),
+    0 1px 2px rgba(0, 0, 0, .10);
 }
+
+.window.maximized {
+  /* 最大化时窗口贴到屏幕边缘，圆角必须归零，否则四角会露出桌面 */
+  border-radius: 0;
+  border: none;
+}
+.window.maximized .titlebar { border-radius: 0; }
 
 /* 折射滤镜定义：不占布局、不接收事件 */
 .lg-defs {
@@ -1171,7 +1184,7 @@ function toFileUrl(p) {
   height: 44px;
   flex: 0 0 44px;
   background: var(--surface);
-  border-radius: 10px 10px 0 0;
+  border-radius: var(--win-radius) var(--win-radius) 0 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1284,6 +1297,9 @@ function toFileUrl(p) {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  /* 这里绝不能加 backdrop-filter / filter：
+     它会把整个 .download-dock 的包围盒变成一张位图，圆形的下载按钮
+     在包围盒里就会留下一个「方形的模糊色块」（用户看到的显示异常）。 */
 }
 .dock-panel {
   width: 360px;
@@ -1291,7 +1307,7 @@ function toFileUrl(p) {
   margin-bottom: 10px;
   background: var(--surface-alt);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1309,7 +1325,7 @@ function toFileUrl(p) {
   background: var(--bg);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   font-size: 11px;
   padding: 3px 4px;
   outline: none;
@@ -1330,7 +1346,7 @@ function toFileUrl(p) {
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   font-size: 11px;
   padding: 2px 7px;
   cursor: pointer;
@@ -1340,9 +1356,9 @@ function toFileUrl(p) {
 .dock-fab {
   position: relative;
   z-index: 2;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
   border: none;
   background: var(--accent-fill);
   color: #fff;
@@ -1350,14 +1366,65 @@ function toFileUrl(p) {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 16px rgba(0, 0, 0, .38);
-  transition: background .12s ease, transform .12s ease;
-  /* 液态玻璃：玻璃环境光层（.lg-ambient）叠在按钮上方，
-     单独抬高层级，避免右下角下载按钮被折射层盖住（看起来「显示异常」） */
-  isolation: isolate;
+  /* 不要用 box-shadow 做外发光：在透明/亚克力窗口里，box-shadow 的模糊层
+     会被合成到元素包围盒上，圆形按钮就会拖出一个「方形」暗块。
+     改成 ::before 的圆形径向渐变（纯 alpha，天然跟着圆角）。 */
+  box-shadow: none;
+  /* 不用 isolation / will-change：它们会额外提升合成层，同样容易出方框 */
+  transition:
+    background .24s ease,
+    transform .34s cubic-bezier(.34, 1.4, .64, 1);
 }
-.dock-fab:hover { background: var(--accent-hover); transform: translateY(-1px); }
+/* 圆形投影 */
+.dock-fab::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  z-index: -1;
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    rgba(0, 0, 0, .34) 0%,
+    rgba(0, 0, 0, .22) 52%,
+    rgba(0, 0, 0, .07) 76%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+/* Apple 质感：顶部高光 + 底部内阴影 + 1px 镜面描边 */
+.dock-fab::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, .34) 0%,
+    rgba(255, 255, 255, .10) 42%,
+    rgba(0, 0, 0, .02) 58%,
+    rgba(0, 0, 0, .14) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .52),
+    inset 0 -1px 0 rgba(0, 0, 0, .16),
+    inset 0 0 0 1px rgba(255, 255, 255, .12);
+}
+.dock-fab svg {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .22));
+}
+.dock-fab:hover {
+  background: var(--accent-hover);
+  transform: translateY(-2px) scale(1.05);
+}
+.dock-fab:active { transform: translateY(0) scale(.94); }
 .dock-fab.active { background: var(--accent-hover); }
+.dock-fab:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 3px;
+}
 
 /* 按钮行：下载按钮在右，“结束运行”按钮自动排在其左侧；
    下载按钮隐藏时“结束运行”按钮自动占据其位置（同一锚点，随窗口变化） */
@@ -1370,21 +1437,61 @@ function toFileUrl(p) {
   gap: 10px;
 }
 .stop-fab {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
+  position: relative;
+  z-index: 2;
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
   border: none;
-  background: #d9534f;
+  background: var(--danger-fill);
   color: #fff;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 16px rgba(0, 0, 0, .38);
-  transition: background .12s ease, transform .12s ease, opacity .12s ease;
+  /* 同 .dock-fab：圆形按钮不用 box-shadow 外发光，避免合成出方形暗块 */
+  box-shadow: none;
+  transition:
+    background .24s ease,
+    transform .34s cubic-bezier(.34, 1.4, .64, 1),
+    opacity .2s ease;
 }
-.stop-fab:hover { background: #c9302c; transform: translateY(-1px); }
-.stop-fab:disabled { opacity: .6; cursor: default; transform: none; }
+.stop-fab::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  z-index: -1;
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    rgba(0, 0, 0, .34) 0%,
+    rgba(0, 0, 0, .22) 52%,
+    rgba(0, 0, 0, .07) 76%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+.stop-fab::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, .32) 0%,
+    rgba(255, 255, 255, .08) 42%,
+    rgba(0, 0, 0, .04) 58%,
+    rgba(0, 0, 0, .16) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .46),
+    inset 0 -1px 0 rgba(0, 0, 0, .18),
+    inset 0 0 0 1px rgba(255, 255, 255, .10);
+}
+.stop-fab:hover { background: var(--danger-fill-hover); transform: translateY(-2px) scale(1.05); }
+.stop-fab:active { transform: translateY(0) scale(.94); }
+.stop-fab:disabled { opacity: .55; cursor: default; transform: none; }
 
 /* ---------- 拖入整合包 ---------- */
 /* 灰色蒙版：拖拽整合包时覆盖整个窗口并阻断操作 */
@@ -1409,7 +1516,7 @@ function toFileUrl(p) {
   align-items: center;
   padding: 34px 56px;
   border: 3px dashed rgba(255, 255, 255, .78);
-  border-radius: 20px;
+  border-radius: var(--radius-2xl);
   color: #fff;
   text-shadow: 0 2px 10px rgba(0, 0, 0, .38);
   animation: drop-pop calc(.24s * var(--anim-scale, 1)) cubic-bezier(.2, .9, .25, 1.12) both;
@@ -1435,7 +1542,7 @@ function toFileUrl(p) {
   width: min(440px, 88vw);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 20px 22px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, .34);
   animation: drop-pop calc(.22s * var(--anim-scale, 1)) cubic-bezier(.2, .9, .25, 1.08) both;
@@ -1470,7 +1577,7 @@ function toFileUrl(p) {
 .drop-select {
   height: 34px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-alt);
   color: var(--text);
@@ -1489,7 +1596,7 @@ function toFileUrl(p) {
   max-height: 32vh;
   overflow: auto;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--surface-alt);
   color: var(--text-secondary, #666);
   font-size: 12.5px;
@@ -1517,7 +1624,7 @@ function toFileUrl(p) {
   z-index: 9700;
   max-width: 70vw;
   padding: 10px 18px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text);
