@@ -289,12 +289,15 @@ textarea.textbox { resize: vertical; line-height: 1.55; }
 .switch input:checked + .track i { transform: translateX(20px); background: #fff; }
 .switch.disabled { opacity: .45; cursor: default; }
 
-/* ============ 列表框 FlatListBox ============ */
+/* ============ 列表框 FlatListBox ============
+   内边距必须够大：子项是圆角的，如果子项贴到容器边缘，
+   它的圆角会撞进容器的圆角裁剪区，边缘就会呈现阶梯状硬边（看起来像脏阴影）。
+   这里让 内边距 + 子项圆角 = 容器圆角，得到真正的同心圆角。 */
 .listbox {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 4px;
+  padding: 8px;
   overflow-y: auto;
 }
 .listbox-item {
@@ -1397,6 +1400,187 @@ html.liquid-mode .vnav {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, .30),
     inset 0 -1px 0 rgba(255, 255, 255, .06);
+}
+
+/* ================= 液态玻璃：全控件毛玻璃化 =================
+ * 目标：开了「液态玻璃」主题后，不许再出现实心色块。
+ * 所有带底色的控件（按钮、输入框、列表项、卡片、弹窗、标签、
+ * 面板内部的自定义区块）统一改成「半透明 + backdrop blur + 顶部高光」，
+ * 让底下的环境光和壁纸透上来。
+ *
+ * 注意：这里是"兜底"规则，选择器权重不高，各面板自己的 scoped 样式
+ * 如果更具体仍然会赢；所以对面板里的常见容器额外点名了一遍。
+ */
+html.liquid-mode .card,
+html.liquid-mode .modal,
+html.liquid-mode .dock-panel,
+html.liquid-mode .listbox,
+html.liquid-mode .loader-card,
+html.liquid-mode .player-card,
+html.liquid-mode .dir-card,
+html.liquid-mode .acc-item,
+html.liquid-mode .account-card,
+html.liquid-mode .ai-card,
+html.liquid-mode .chat-panel,
+html.liquid-mode .detail-head,
+html.liquid-mode .dlg,
+html.liquid-mode .settings-card,
+html.liquid-mode .group-head,
+html.liquid-mode .stage-item,
+html.liquid-mode .log-block,
+html.liquid-mode .log-box,
+html.liquid-mode .advanced-box,
+html.liquid-mode .invite-box,
+html.liquid-mode .seg,
+html.liquid-mode .segmented,
+html.liquid-mode .listbox-item,
+html.liquid-mode .version-row,
+html.liquid-mode .dir-row,
+html.liquid-mode .theme-swatch,
+html.liquid-mode .bg-preview,
+html.liquid-mode .skin-card,
+html.liquid-mode .mk-tile,
+html.liquid-mode .inst-row,
+html.liquid-mode .mh-mod,
+html.liquid-mode .member,
+html.liquid-mode .chip {
+  -webkit-backdrop-filter: blur(18px) saturate(1.32) brightness(1.05);
+  backdrop-filter: blur(18px) saturate(1.32) brightness(1.05);
+}
+/* 导航按钮刻意不加 backdrop-filter：它下面压着滑动的 .nav-indicator，
+   一旦在这里起模糊层，选中块会被糊暗。侧栏本身已经是玻璃了。 */
+
+/* 控件底色：只保留很薄的一层着色 + 上缘镜面线，不再有实心填充 */
+html.liquid-mode .card,
+html.liquid-mode .modal,
+html.liquid-mode .dock-panel,
+html.liquid-mode .listbox,
+html.liquid-mode .loader-card,
+html.liquid-mode .player-card,
+html.liquid-mode .dir-card,
+html.liquid-mode .acc-item,
+html.liquid-mode .account-card,
+html.liquid-mode .ai-card,
+html.liquid-mode .chat-panel,
+html.liquid-mode .detail-head,
+html.liquid-mode .dlg,
+html.liquid-mode .settings-card,
+html.liquid-mode .log-block,
+html.liquid-mode .log-box,
+html.liquid-mode .advanced-box,
+html.liquid-mode .invite-box,
+html.liquid-mode .theme-swatch,
+html.liquid-mode .bg-preview,
+html.liquid-mode .skin-card,
+html.liquid-mode .mk-tile,
+html.liquid-mode .inst-row,
+html.liquid-mode .mh-mod,
+html.liquid-mode .member {
+  background-color: rgba(var(--surface-rgb), calc(.16 + .14 * var(--ui-alpha)));
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .015) 46%, rgba(255, 255, 255, .03));
+  border: 1px solid rgba(255, 255, 255, .12);
+  box-shadow:
+    0 14px 34px -20px rgba(0, 0, 0, .46),
+    inset 0 1px 0 rgba(255, 255, 255, .34),
+    inset 0 -1px 0 rgba(255, 255, 255, .08);
+}
+
+/* 列表项 / 行：更薄的一层，悬停时才亮起来 */
+html.liquid-mode .listbox-item,
+html.liquid-mode .version-row,
+html.liquid-mode .dir-row,
+html.liquid-mode .stage-item,
+html.liquid-mode .segmented,
+html.liquid-mode .seg,
+html.liquid-mode .chip {
+  background-color: rgba(var(--surface-rgb), calc(.10 + .10 * var(--ui-alpha)));
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .01));
+  border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .20);
+}
+html.liquid-mode .listbox-item:hover,
+html.liquid-mode .dir-row:hover,
+html.liquid-mode .seg:hover,
+html.liquid-mode .chip:hover {
+  background-color: rgba(var(--accent-rgb), .16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .30);
+}
+
+/* 输入类：玻璃内胆，聚焦时加一圈柔光而不是实心描边 */
+html.liquid-mode .textbox,
+html.liquid-mode .field-input,
+html.liquid-mode .mini-input,
+html.liquid-mode .composer-input,
+html.liquid-mode .island-input,
+html.liquid-mode .island-field,
+html.liquid-mode .hex-input,
+html.liquid-mode .color-input,
+html.liquid-mode .composer,
+html.liquid-mode .ai-input,
+html.liquid-mode .ai-input-bar,
+html.liquid-mode .mini-select,
+html.liquid-mode .drop-select,
+html.liquid-mode .dock-rate {
+  background-color: rgba(var(--bg-rgb), calc(.28 + .22 * var(--ui-alpha)));
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+}
+html.liquid-mode .textbox:focus,
+html.liquid-mode .field-input:focus,
+html.liquid-mode .composer-input:focus,
+html.liquid-mode .island-input:focus {
+  border-color: rgba(255, 255, 255, .34);
+  box-shadow:
+    0 0 0 3px rgba(var(--accent-rgb), .22),
+    inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+
+/* 面板里的各种空状态 / 提示条 / 分区标题：一起玻璃化，避免突兀的实心块 */
+html.liquid-mode .notice,
+html.liquid-mode .empty,
+html.liquid-mode .empty-hint,
+html.liquid-mode .group-head,
+html.liquid-mode .hint,
+html.liquid-mode .chat-empty,
+html.liquid-mode .ai-chat-empty,
+html.liquid-mode .member-empty,
+html.liquid-mode .market-notice,
+html.liquid-mode .log-pre,
+html.liquid-mode .kv,
+html.liquid-mode .about-row {
+  background-color: rgba(var(--surface-rgb), calc(.12 + .10 * var(--ui-alpha)));
+  border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
+  -webkit-backdrop-filter: blur(14px) saturate(1.24);
+  backdrop-filter: blur(14px) saturate(1.24);
+}
+
+/* 弹层 / 遮罩：液体玻璃的模糊比普通模式更强，保持前后层分离 */
+html.liquid-mode .modal-mask,
+html.liquid-mode .dlg-mask,
+html.liquid-mode .cl-mask,
+html.liquid-mode .drop-mask {
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+}
+
+/* 表格 / 列表的斑马行也别留实心色 */
+html.liquid-mode .mod-row:nth-child(odd),
+html.liquid-mode .inst-row:nth-child(odd) {
+  background-color: rgba(var(--surface-rgb), calc(.08 + .06 * var(--ui-alpha)));
+}
+
+/* 滚动条也用玻璃色，避免在通透面板里割出一道实心条 */
+html.liquid-mode ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, .16);
+  background-clip: content-box;
+}
+html.liquid-mode ::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--accent-rgb), .42);
+  background-clip: content-box;
 }
 
 @media (prefers-reduced-motion: reduce) {

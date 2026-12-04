@@ -1064,8 +1064,8 @@ onBeforeUnmount(() => {
 .panel-more { height:100%;overflow-y:auto }
 html.media-mode .btn,html.media-mode .textbox,html.media-mode .chip,html.media-mode .vnav,html.media-mode .listbox-item,html.media-mode .badge,html.media-mode .progressbar,html.media-mode .stage-item,html.media-mode .loader-card .radio,html.media-mode .checkbox .box,html.media-mode .switch .track { transition:background .16s }
 html.media-mode .listbox-item.selected .muted { color:#ffffffc7 }
-.listbox { background:var(--surface);border:1px solid var(--border);border-radius: 14px;padding:4px;overflow-y:auto }
-.listbox-item { cursor:pointer;border-radius: 11px;padding:8px 10px;transition:background .12s,box-shadow .12s }
+.listbox { background:var(--surface);border:1px solid var(--border);border-radius: var(--radius-lg);padding:8px;overflow-y:auto }
+.listbox-item { cursor:pointer;border-radius: var(--radius-md);padding:8px 10px;transition:background .12s,box-shadow .12s }
 .listbox-item:hover { background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line) }
 .listbox-item.selected { background:var(--accent-fill);color:var(--on-accent) }
 .listbox-item.selected .muted { color:#fffc }

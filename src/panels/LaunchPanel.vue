@@ -552,7 +552,8 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   padding: 7px 8px;
-  border-radius: 11px;
+  /* 与 .listbox（圆角 18 + 内边距 8）保持同心：内圆角 = 外圆角 - 内边距 */
+  border-radius: 10px;
   cursor: pointer;
   transition: background .12s ease;
 }
