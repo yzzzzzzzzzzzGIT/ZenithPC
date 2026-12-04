@@ -48,8 +48,7 @@
       "icon": "Assets/logo.ico"
     },
     "portable": {
-      "useZip": true,
-      "artifactName": "${productName} ${version} 便携版.${ext}"
+      "useZip": true
     },
     "compression": "maximum"
   }

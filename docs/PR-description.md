@@ -101,7 +101,7 @@ node node_modules/electron-builder/out/cli/cli.js --win --publish never
 
 | 项 | 值 |
 | --- | --- |
-| 文件 | `ZenithPC 1.1.0 便携版.exe` |
+| 文件 | `ZenithPC 1.1.0.exe` |
 | 类型 | Windows 便携版（electron-builder `portable` target，免安装，双击即用） |
 | 大小 | 136.7 MB |
 | SHA256 | `2041e1c935aed3183b645a7b7de09fb3f1080c9c833ab796a3b4f5c0137afc4f` |
