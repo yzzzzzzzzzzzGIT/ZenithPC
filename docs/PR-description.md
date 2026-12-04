@@ -101,14 +101,48 @@ node node_modules/electron-builder/out/cli/cli.js --win --publish never
 
 | 项 | 值 |
 | --- | --- |
-| 文件 | `ZenithPC 1.1.0.exe` |
+| 文件 | `ZenithPC 1.1.0 便携版.exe` |
 | 类型 | Windows 便携版（electron-builder `portable` target，免安装，双击即用） |
-| 大小 | 143,391,553 字节（136.7 MB） |
-| SHA256 | `512b3d11c12b316743709b8e4095c5ef7fcfdd1430a8f948d03a1cd9119762f2` |
+| 大小 | 136.7 MB |
+| SHA256 | `144839a2c82e3cddf09342d5903a7e9ceb6b99781cb55e892be81b78057c945b` |
 | 构建 | `npm run build && electron-builder --win --publish never`（产物在 `dist_portable/`） |
 
-> ⚠️ 该文件超过 GitHub / Gitee 单文件 100 MB 的限制，**不随分支提交**。
-> 请到本 PR 对应的 Release 页面下载附件：`ZenithPC 1.1.0.exe`（上传后请核对上面的 SHA256）。
+**备用产物（推荐给遇到 NSIS 解压报错的同学）**
+
+| 项 | 值 |
+| --- | --- |
+| 文件 | `ZenithPC-1.1.0-win.zip` |
+| 类型 | 免安装压缩包，解压后直接运行其中的 `ZenithPC.exe` |
+| 大小 | 131.7 MB |
+| SHA256 | `bdcd2b73496956fcb489f3ec354e6cf0356969097ae0a924e2427586eb43a8cc` |
+
+> ⚠️ 两个文件都超过 GitHub / Gitee 单文件 100 MB 的限制，**不随分支提交**。
+> 请到本 PR 对应的 Release 页面下载附件，并核对上面的 SHA256。
+
+#### 关于 `NSIS Error: Error writing temporary file. Make sure your temp folder is valid.`
+
+便携版（`.exe`）本身是个 NSIS 自解压包，运行时会先**解压到 `%TEMP%` 再启动**。
+这条报错来自 NSIS，不是启动器代码，通常表示当前机器的临时目录不可用：
+
+1. `%TEMP%` / `%TMP%` 指向的目录不存在、无写权限，或被改到了网络盘 / 已断开的移动硬盘；
+2. 磁盘剩余空间不足（解压需要约 400 MB 可用空间）；
+3. 安全软件在解压瞬间锁住或删除了刚释放的文件。
+
+排查顺序（任选其一）：
+
+```powershell
+# 1) 看临时目录到底是什么、能不能写
+$env:TEMP; Test-Path $env:TEMP
+Set-Content "$env:TEMP\probe.txt" "ok"; Remove-Item "$env:TEMP\probe.txt"
+
+# 2) 看 C: 剩余空间（建议 ≥ 1 GB）
+(Get-PSDrive C).Free / 1GB
+
+# 3) 清掉残留的 ns*.tmp 解压目录后重试
+Get-ChildItem $env:TEMP -Directory -Filter 'ns*' | Remove-Item -Recurse -Force
+```
+
+如果确认是环境问题但仍无法解决，**直接用上面的 zip 版**：它不需要临时目录解压，解压到任意目录运行 `ZenithPC.exe` 即可。
 
 ## 截图
 
