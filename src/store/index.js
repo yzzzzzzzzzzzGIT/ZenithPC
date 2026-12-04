@@ -255,6 +255,15 @@ export function applyTheme(themeOrId) {
   root.style.setProperty('--text', c.text)
   root.style.setProperty('--text-muted', c.textMuted)
 
+  // 卡片阴影随底色明暗自适应：
+  // 浅色主题上黑色光晕会变成一圈"脏边"，所以亮主题几乎不给阴影，
+  // 只留一点点让卡片浮起来；深色主题才用明显的阴影。
+  const bg = hexToRgb(c.background)
+  const bgLum = (0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b) / 255
+  const shadowAlpha = Math.max(0.04, Math.min(0.32, (1 - bgLum) * 0.34))
+  root.style.setProperty('--card-shadow', `0 1px 3px rgba(0, 0, 0, ${shadowAlpha.toFixed(3)})`)
+  root.classList.toggle('light-ui', bgLum > 0.62)
+
   // 窗口样式随主题
   store.settings.glassEffect = !!(theme.window && theme.window.glass)
   store.settings.glassOpacity = (theme.window && theme.window.opacity) || 88

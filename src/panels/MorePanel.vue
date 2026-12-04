@@ -187,7 +187,11 @@ const progressText = ref('')
 
 async function refreshVersion() {
   try {
-    appVersion.value = (await api()?.getAppVersion?.()) || APP_VERSION
+    // package.json 的 version 必须保持合法 semver（1.1.0），实际发布号
+    // （1.1.0.2）在 build.buildVersion 里，所以这里优先用 APP_VERSION，
+    // 保证界面显示的版本号和发布包一致。
+    const fromNative = await api()?.getAppVersion?.()
+    appVersion.value = APP_VERSION || fromNative || ''
   } catch {
     /* 忽略 */
   }

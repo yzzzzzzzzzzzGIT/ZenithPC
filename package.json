@@ -31,6 +31,7 @@
     "appId": "com.zenithpc.launcher",
     "productName": "ZenithPC",
     "electronDist": "node_modules/electron/dist",
+    "buildVersion": "1.1.0.2",
     "directories": {
       "output": "dist_portable"
     },
@@ -45,7 +46,8 @@
         "portable",
         "zip"
       ],
-      "icon": "Assets/logo.ico"
+      "icon": "Assets/logo.ico",
+      "artifactName": "${productName} Pre ${buildVersion}.${ext}"
     },
     "portable": {
       "useZip": true
