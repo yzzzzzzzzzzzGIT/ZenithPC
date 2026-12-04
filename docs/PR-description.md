@@ -104,7 +104,7 @@ node node_modules/electron-builder/out/cli/cli.js --win --publish never
 | 文件 | `ZenithPC 1.1.0 便携版.exe` |
 | 类型 | Windows 便携版（electron-builder `portable` target，免安装，双击即用） |
 | 大小 | 136.7 MB |
-| SHA256 | `144839a2c82e3cddf09342d5903a7e9ceb6b99781cb55e892be81b78057c945b` |
+| SHA256 | `2041e1c935aed3183b645a7b7de09fb3f1080c9c833ab796a3b4f5c0137afc4f` |
 | 构建 | `npm run build && electron-builder --win --publish never`（产物在 `dist_portable/`） |
 
 **备用产物（推荐给遇到 NSIS 解压报错的同学）**
@@ -114,7 +114,7 @@ node node_modules/electron-builder/out/cli/cli.js --win --publish never
 | 文件 | `ZenithPC-1.1.0-win.zip` |
 | 类型 | 免安装压缩包，解压后直接运行其中的 `ZenithPC.exe` |
 | 大小 | 131.7 MB |
-| SHA256 | `bdcd2b73496956fcb489f3ec354e6cf0356969097ae0a924e2427586eb43a8cc` |
+| SHA256 | `325b2bc9a61af3862f35691fb1b6f44c680423d7f9fbdf29601c2eb3df884dd8` |
 
 > ⚠️ 两个文件都超过 GitHub / Gitee 单文件 100 MB 的限制，**不随分支提交**。
 > 请到本 PR 对应的 Release 页面下载附件，并核对上面的 SHA256。
