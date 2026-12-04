@@ -543,14 +543,23 @@ onBeforeUnmount(() => {
 }
 .island-pill:active { transform: translateY(0) scale(.98); }
 
-/* 闲置小圆点：只留 Z */
+/* 闲置小圆点：只留 Z
+ * 标题栏 44px 高，圆点 34px —— margin-top 3px 让圆心落在 22px 中线上
+ * （否则顶到 2px 处，视觉上偏上）。 */
 .island-pill.island-dot {
   width: 34px;
   height: 34px;
   padding: 0;
   gap: 0;
+  margin-top: 3px;
   border-color: rgba(var(--accent-rgb), .28);
   animation: isl-breathe 3.6s ease-in-out infinite;
+  /* 圆点态内容必须严格居中：胶囊里 Z 标 + 文字是横向排列的，
+     收成圆点后文字被 max-width:0 压掉，若还按 flex 排会留下残留间隙，
+     表现为「小 Z 偏左、偏上」。这里改成绝对居中。 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 @keyframes isl-breathe {
   0%, 100% {
@@ -566,9 +575,15 @@ onBeforeUnmount(() => {
       inset 0 1px 0 rgba(255, 255, 255, .26);
   }
 }
+/* 圆点态与胶囊态用同一尺寸的 Z 标，只缩小外框：
+ * 字标相对外框的内缩比例不变，不会出现「向左偏」的观感。 */
 .island-dot .island-logo {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
+  /* 绝对定位 + margin:auto 让字标严格居中，不再受隐藏的「小Z屿」文字影响 */
+  position: absolute;
+  inset: 0;
+  margin: auto;
 }
 .island-logo {
   position: relative;
@@ -630,7 +645,7 @@ onBeforeUnmount(() => {
     linear-gradient(180deg, rgba(255, 255, 255, .05), transparent 26%),
     var(--surface);
   border: 1px solid rgba(var(--border-rgb), .9);
-  border-radius: 18px;
+  border-radius: 22px;
   box-shadow:
     0 24px 60px rgba(0, 0, 0, .55),
     0 4px 14px rgba(0, 0, 0, .3),
@@ -664,7 +679,7 @@ onBeforeUnmount(() => {
 .island-btn {
   width: 24px; height: 24px; flex: 0 0 24px;
   display: inline-flex; align-items: center; justify-content: center;
-  border: none; border-radius: 8px;
+  border: none; border-radius: 12px;
   background: transparent; color: var(--text-muted);
   cursor: pointer; font-size: 14px; line-height: 1;
   transition: background .15s ease, color .15s ease, transform .15s ease;
@@ -682,14 +697,14 @@ onBeforeUnmount(() => {
 }
 .island-body::-webkit-scrollbar { width: 6px; }
 .island-body::-webkit-scrollbar-track { background: transparent; }
-.island-body::-webkit-scrollbar-thumb { background: rgba(var(--border-rgb), .9); border-radius: 3px; }
+.island-body::-webkit-scrollbar-thumb { background: rgba(var(--border-rgb), .9); border-radius: 6px; }
 .island-tip { font-size: 12px; color: var(--text-muted); line-height: 1.7; }
 .island-kbd {
   display: inline-block;
   margin-top: 10px;
   padding: 2px 8px;
   border: 1px solid rgba(var(--border-rgb), .9);
-  border-radius: 7px;
+  border-radius: 11px;
   background: rgba(255, 255, 255, .04);
   font-size: 11px;
   color: var(--text-muted);
@@ -699,7 +714,7 @@ onBeforeUnmount(() => {
 .island-msg.user { justify-content: flex-end; }
 .island-bubble {
   max-width: 84%; min-width: 0; padding: 8px 11px;
-  border-radius: 12px; font-size: 13px; line-height: 1.6;
+  border-radius: 16px; font-size: 13px; line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
   overflow-wrap: anywhere;
@@ -709,14 +724,14 @@ onBeforeUnmount(() => {
     linear-gradient(160deg, rgba(255, 255, 255, .18), transparent 55%),
     var(--accent-fill);
   color: #fff;
-  border-radius: 14px 14px 4px 14px;
+  border-radius: 18px 18px 7px 18px;
   box-shadow: 0 4px 14px -4px rgba(var(--accent-rgb), .6);
 }
 .island-msg.assistant .island-bubble {
   background: rgba(var(--surface-rgb), .72);
   color: var(--text);
   border: 1px solid rgba(var(--border-rgb), .8);
-  border-radius: 14px 14px 14px 4px;
+  border-radius: 18px 18px 18px 7px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, .16);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -730,7 +745,7 @@ onBeforeUnmount(() => {
   margin-left: 2px;
   padding: 2px 7px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 9px;
   background: transparent;
   color: var(--text-muted);
   font-size: 10px;
@@ -764,11 +779,11 @@ onBeforeUnmount(() => {
   margin: 6px 0; padding: 4px 9px;
   border-left: 3px solid var(--accent-line);
   color: var(--text-muted); background: rgba(var(--border-rgb), .3);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 9px 9px 0;
 }
 .island-bubble :deep(.md-hr) { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
 .island-bubble :deep(.md-a) { color: var(--accent); text-decoration: underline; word-break: break-all; }
-.island-bubble :deep(.md-img) { max-width: 100%; height: auto; border-radius: 8px; margin: 4px 0; display: block; }
+.island-bubble :deep(.md-img) { max-width: 100%; height: auto; border-radius: 12px; margin: 4px 0; display: block; }
 .island-bubble :deep(.md-table) {
   border-collapse: collapse; margin: 6px 0; font-size: 12px;
   display: block; overflow-x: auto; max-width: 100%;
@@ -780,16 +795,16 @@ onBeforeUnmount(() => {
 .island-bubble :deep(.md-table th) { background: rgba(var(--border-rgb), .4); font-weight: 600; }
 .island-bubble :deep(.md-code) {
   font-family: Consolas, monospace; font-size: 12px;
-  background: rgba(var(--border-rgb), .5); padding: 1px 4px; border-radius: 4px;
+  background: rgba(var(--border-rgb), .5); padding: 1px 4px; border-radius: 7px;
 }
 .island-bubble :deep(.md-code-wrap) { position: relative; margin: 6px 0; }
 .island-bubble :deep(.md-pre) {
-  margin: 0; padding: 8px 10px; border-radius: 8px;
+  margin: 0; padding: 8px 10px; border-radius: 12px;
   background: rgba(var(--bg-rgb), 0.7); overflow-x: auto;
 }
 .island-bubble :deep(.md-code-copy) {
   position: absolute; top: 4px; right: 4px; z-index: 2;
-  padding: 2px 7px; font-size: 10px; border-radius: 5px;
+  padding: 2px 7px; font-size: 10px; border-radius: 8px;
   border: 1px solid rgba(var(--border-rgb), 0.9);
   background: rgba(var(--surface-rgb), 0.9);
   color: var(--text-muted); cursor: pointer;
@@ -822,7 +837,7 @@ onBeforeUnmount(() => {
 .island-field {
   flex: 1; min-width: 0;
   border: 1px solid rgba(var(--border-rgb), .9);
-  border-radius: 10px;
+  border-radius: 14px;
   background: rgba(var(--bg-rgb), .35); color: var(--text);
   font-family: inherit;
   font-size: 13px; line-height: 1.55;
@@ -841,7 +856,7 @@ onBeforeUnmount(() => {
 }
 .island-send {
   flex: 0 0 auto; padding: 8px 15px;
-  border: none; border-radius: 10px;
+  border: none; border-radius: 14px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 60%),
     var(--accent-fill);

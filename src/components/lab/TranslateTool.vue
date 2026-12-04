@@ -799,7 +799,7 @@ defineExpose({
 
 .tr-card {
   border: 1px solid rgba(var(--border-rgb), 0.6);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 12px;
   background: rgba(var(--surface-alt-rgb), 0.4);
   display: flex;
@@ -842,7 +842,7 @@ defineExpose({
   border: 1px solid rgba(var(--border-rgb), 0.8);
   background: rgba(var(--surface-rgb), 0.6);
   color: var(--text);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 6px 12px;
   font-size: 12px;
   cursor: pointer;
@@ -874,7 +874,7 @@ defineExpose({
   border: 1px solid rgba(var(--border-rgb), 0.8);
   background: rgba(var(--surface-rgb), 0.6);
   color: var(--text);
-  border-radius: 6px;
+  border-radius: 9px;
   padding: 5px 8px;
   font-size: 12px;
   outline: none;
@@ -925,7 +925,7 @@ defineExpose({
   overflow: auto;
   max-height: 260px;
   border: 1px solid rgba(var(--border-rgb), 0.4);
-  border-radius: 8px;
+  border-radius: 12px;
 }
 .tr-table-wrap.tall {
   max-height: 420px;
@@ -1014,7 +1014,7 @@ defineExpose({
 
 .tr-bar {
   height: 8px;
-  border-radius: 6px;
+  border-radius: 9px;
   background: rgba(var(--border-rgb), 0.5);
   overflow: hidden;
 }

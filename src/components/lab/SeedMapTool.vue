@@ -963,7 +963,7 @@ watch(
 .sm-input {
   background: rgba(var(--surface-alt-rgb), 0.7);
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   color: var(--text);
   padding: 7px 10px;
   outline: none;
@@ -977,7 +977,7 @@ watch(
 .sm-btn {
   background: rgba(var(--surface-alt-rgb), 0.7);
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   color: var(--text);
   padding: 7px 12px;
   cursor: pointer;
@@ -1002,7 +1002,7 @@ watch(
 .sm-seg {
   display: inline-flex;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
 }
 .sm-seg-btn {
@@ -1040,7 +1040,7 @@ watch(
   flex: 1;
   min-width: 0;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 10px;
+  border-radius: 14px;
   overflow: hidden;
   background: rgba(var(--surface-rgb), 0.6);
 }
@@ -1057,7 +1057,7 @@ watch(
   align-items: center;
   gap: 6px;
   padding: 5px 9px;
-  border-radius: 7px;
+  border-radius: 11px;
   font-size: 12px;
   color: var(--text);
   background: rgba(var(--surface-rgb), 0.85);
@@ -1069,14 +1069,14 @@ watch(
   display: inline-block;
   width: 10px;
   height: 10px;
-  border-radius: 3px;
+  border-radius: 6px;
   border: 1px solid rgba(var(--border-rgb), 0.9);
 }
 .sm-bubble {
   position: absolute;
   width: 168px;
   padding: 8px 10px;
-  border-radius: 9px;
+  border-radius: 13px;
   background: rgba(var(--surface-rgb), 0.96);
   border: 1px solid rgba(var(--border-rgb), 1);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
@@ -1132,7 +1132,7 @@ watch(
 }
 .sm-group {
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 10px;
   background: rgba(var(--surface-alt-rgb), 0.5);
 }

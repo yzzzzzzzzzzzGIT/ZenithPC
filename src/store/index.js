@@ -68,6 +68,8 @@ export const store = reactive({
     glassEffect: false,
     glassOpacity: 88,
     animSpeed: 1,
+    /* 右下角下载坞渲染路径：portal（独立层，默认）/ inline（窗口内） */
+    dockRenderPath: 'portal',
     /* OLED 纯黑模式：降低功耗、提升对比度 */
     oledMode: false,
     /* 自定义强调色（覆盖主题强调色，空串表示跟随主题） */
@@ -254,6 +256,15 @@ export function applyTheme(themeOrId) {
   setRgbVar(root, '--btn-pressed-rgb', shadeHex(c.surface, -8))
   root.style.setProperty('--text', c.text)
   root.style.setProperty('--text-muted', c.textMuted)
+
+  // 卡片阴影随底色明暗自适应：
+  // 浅色主题上黑色光晕会变成一圈"脏边"，所以亮主题几乎不给阴影，
+  // 只留一点点让卡片浮起来；深色主题才用明显的阴影。
+  const bg = hexToRgb(c.background)
+  const bgLum = (0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b) / 255
+  const shadowAlpha = Math.max(0.04, Math.min(0.32, (1 - bgLum) * 0.34))
+  root.style.setProperty('--card-shadow', `0 1px 3px rgba(0, 0, 0, ${shadowAlpha.toFixed(3)})`)
+  root.classList.toggle('light-ui', bgLum > 0.62)
 
   // 窗口样式随主题
   store.settings.glassEffect = !!(theme.window && theme.window.glass)

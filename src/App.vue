@@ -1,5 +1,5 @@
 <template>
-  <div class="window">
+  <div class="window" :class="{ maximized }">
     <!-- 液态玻璃折射滤镜：供 backdrop-filter: url(#lg-refract) 使用 -->
     <svg class="lg-defs" aria-hidden="true" focusable="false">
       <defs>
@@ -62,7 +62,7 @@
 
     <!-- 主体 -->
     <div class="body">
-      <!-- 左侧导航 188px（可折叠为仅图标） -->
+      <!-- 左侧导航 144px（可折叠为仅图标） -->
       <aside class="sidebar" :class="{ collapsed: sidebarCollapsed }">
         <div ref="navListEl" class="nav-list">
           <!-- 滑动高亮块：在所有按钮下方平滑移动 -->
@@ -129,95 +129,29 @@
       </main>
     </div>
 
-    <!-- 右下角下载任务 -->
-    <div class="download-dock">
-      <transition name="fade">
-        <div v-if="dockOpen" class="dock-panel">
-          <div class="dock-head">
-            <span>{{ t('dock.title') }}</span>
-            <div class="dock-head-right">
-              <select class="dock-rate" :value="globalRateLimit" :title="t('dock.rateLimit')" @change="onRateChange">
-                <option :value="0">{{ t('dock.rate.unlimited') }}</option>
-                <option :value="1048576">1 MB/s</option>
-                <option :value="5242880">5 MB/s</option>
-                <option :value="10485760">10 MB/s</option>
-              </select>
-              <button class="btn" style="padding:3px 8px;font-size:11px" @click="clearFinished">{{ t('dock.clearFinished') }}</button>
-            </div>
-          </div>
-          <div class="dock-list">
-            <div v-if="!store.downloadTasks.length" class="dock-empty muted">{{ t('dock.empty') }}</div>
-            <div v-for="task in store.downloadTasks" :key="task.id" class="dock-item">
-              <div class="dock-item-top">
-                <div class="dock-item-title ellipsis">{{ task.title }}</div>
-                <div class="dock-item-actions">
-                  <button
-                    v-if="task.status === 'downloading' && task.controllable"
-                    class="mini"
-                    :title="t('dock.pause')"
-                    @click="pauseTask(task)"
-                  >{{ t('dock.pause') }}</button>
-                  <button
-                    v-if="task.status === 'paused'"
-                    class="mini"
-                    :title="t('dock.resume')"
-                    @click="resumeTask(task)"
-                  >{{ t('dock.resume') }}</button>
-                  <button
-                    v-if="(task.status === 'downloading' || task.status === 'paused') && task.controllable"
-                    class="mini"
-                    :title="t('dock.cancel')"
-                    @click="cancelTask(task)"
-                  >{{ t('dock.cancel') }}</button>
-                  <button
-                    v-if="task.status === 'failed' || task.status === 'cancelled'"
-                    class="mini"
-                    :title="t('dock.retry')"
-                    @click="retryTask(task)"
-                  >{{ t('dock.retry') }}</button>
-                </div>
-              </div>
-              <div class="muted" style="font-size:11px;margin:2px 0 4px">{{ dockStatus(task) }}</div>
-              <div class="progressbar"><span :style="{ width: (task.progress || 0) + '%' }"></span></div>
-            </div>
-          </div>
-        </div>
-      </transition>
-
-      <div class="dock-actions">
-        <!-- 游戏运行中：强制结束 Minecraft 进程 -->
-        <transition name="fade">
-          <button
-            v-if="gameRunning"
-            class="stop-fab"
-            :disabled="stopping"
-            :title="stopping ? t('dock.stopGame.stopping') : t('dock.stopGame')"
-            @click="stopGame"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24">
-              <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
-            </svg>
-          </button>
-        </transition>
-
-        <!-- 下载按钮：无下载任务 10 秒后自动隐藏 -->
-        <transition name="fade">
-          <button
-            v-if="dockVisible"
-            class="dock-fab"
-            :class="{ active: dockOpen }"
-            @click="toggleDock"
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24">
-              <path
-                d="M11 3 L13 3 L13 11 L16.5 11 L12 16 L7.5 11 L11 11 Z M4 18 L20 18 L20 20 L4 20 Z"
-                fill="currentColor"
-              />
-            </svg>
-          </button>
-        </transition>
-      </div>
-    </div>
+    <!-- 右下角下载任务：多路径渲染
+         portal（默认）→ Teleport 到 body，独立于 .window 的圆角/overflow 裁切层；
+         inline（回退）→ 留在窗口内，Teleport 不可用或显式指定时走这条。
+         两条路径共用同一个组件，样式与行为完全一致。 -->
+    <Teleport to="body" :disabled="dockRenderPath !== 'portal'">
+      <DownloadDock
+        :tasks="store.downloadTasks"
+        :open="dockOpen"
+        :visible="dockVisible"
+        :game-running="gameRunning"
+        :stopping="stopping"
+        :rate-limit="globalRateLimit"
+        :path="dockRenderPath"
+        @toggle="toggleDock"
+        @pause="pauseTask"
+        @resume="resumeTask"
+        @cancel="cancelTask"
+        @retry="retryTask"
+        @clear-finished="clearFinished"
+        @rate-change="onRateChange"
+        @stop-game="stopGame"
+      />
+    </Teleport>
 
     <!-- AI 助手灵动岛（可拖动） -->
     <AiIsland :page-id="activePanel" :page-name="currentPageName" />
@@ -331,6 +265,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import DownloadDock from './components/DownloadDock.vue'
 import LaunchPanel from './panels/LaunchPanel.vue'
 import DownloadPanel from './panels/DownloadPanel.vue'
 import AccountPanel from './panels/AccountPanel.vue'
@@ -347,6 +282,7 @@ import MorePanel from './panels/MorePanel.vue'
 import AiIsland from './components/AiIsland.vue'
 import { store, loadSettings, persistSettings, applyTheme, applyWindowChrome, loadThemes, applyOledMode, applyAccentOverride, setBackgroundLuminance } from './store/index.js'
 import { installAgentBridge, registerAgentHandler, unregisterAgentHandler } from './services/aiAgent.js'
+import { collectFreshTasks } from './utils/dockState.js'
 import { launchAllPlugins, stopAllPlugins } from './services/pluginRuntime.js'
 import { IMG } from './assets.js'
 import { t, locale } from './i18n.js'
@@ -356,30 +292,30 @@ const navDefs = [
     { d: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z' },
     { d: 'M10 8.5 16 12l-6 3.5Z', fill: true }
   ] },
-  { id: 'download', key: 'nav.download', icon: [
-    { d: 'M12 4v10' },
-    { d: 'M8 10.5 12 14.5l4-4' },
-    { d: 'M5 17.5v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1' }
-  ] },
   { id: 'account', key: 'nav.account', icon: [
     { d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z' },
     { d: 'M5 20a7 7 0 0 1 14 0' }
   ] },
-  { id: 'toolbox', key: 'nav.toolbox', icon: [
+  { id: 'toolbox', key: 'nav.instances', icon: [
     { d: 'M3.5 9.5h17v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z' },
     { d: 'M8.5 9.5V7a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2.5' },
     { d: 'M3.5 13.5h17' },
     { d: 'M12 12.5v2' }
   ] },
-  { id: 'lab', key: 'nav.lab', icon: [
-    { d: 'M9.5 3.5h5' },
-    { d: 'M10.5 3.5v5L6 18.2a1.8 1.8 0 0 0 1.6 2.8h8.8a1.8 1.8 0 0 0 1.6-2.8L13.5 8.5v-5' },
-    { d: 'M8 15h8' }
+  { id: 'download', key: 'nav.download', icon: [
+    { d: 'M12 4v10' },
+    { d: 'M8 10.5 12 14.5l4-4' },
+    { d: 'M5 17.5v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1' }
   ] },
   { id: 'mp', key: 'nav.mp', icon: [
     { d: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z' },
     { d: 'M12 3c2.3 2.4 3.6 5.5 3.6 9s-1.3 6.6-3.6 9c-2.3-2.4-3.6-5.5-3.6-9s1.3-6.6 3.6-9Z' },
     { d: 'M3.5 12h17' }
+  ] },
+  { id: 'lab', key: 'nav.lab', icon: [
+    { d: 'M9.5 3.5h5' },
+    { d: 'M10.5 3.5v5L6 18.2a1.8 1.8 0 0 0 1.6 2.8h8.8a1.8 1.8 0 0 0 1.6-2.8L13.5 8.5v-5' },
+    { d: 'M8 15h8' }
   ] },
   { id: 'personalize', key: 'nav.personalize', icon: [
     { d: 'M12 3.5a8.5 8.5 0 0 0 0 17c1.1 0 1.9-.8 1.9-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6h1.6a4.3 4.3 0 0 0 4.3-4.3c0-3.9-3.8-7-8.5-7Z' },
@@ -532,8 +468,17 @@ let uninstallAgent = null
 // 下载按钮自动隐藏定时器
 let dockHideTimer = null
 
-/* ---------------- 下载按钮自动隐藏（无任务 10 秒后） ---------------- */
+/* ---------------- 下载坞自动隐藏（无任务 10 秒后） ---------------- */
 const DOCK_HIDE_DELAY = 10000
+
+/* 渲染路径：portal 走 Teleport 到 body（默认），inline 留在窗口内。
+   跟随设置项实时切换，不用重启。 */
+const dockRenderPath = computed(() =>
+  store.settings.dockRenderPath === 'inline' ? 'inline' : 'portal'
+)
+// 已经见过的任务 id：只有任务列表里出现「新任务」才自动展开，
+// 老任务的进度推送不再动面板的开合状态（这正是收起后弹回的根因）。
+let knownTaskIds = new Set()
 
 function clearDockHideTimer() {
   if (dockHideTimer) {
@@ -565,6 +510,18 @@ function syncDockVisibility() {
 function toggleDock() {
   dockOpen.value = !dockOpen.value
   syncDockVisibility()
+}
+
+/** 收到任务推送：更新列表，只在「出现新任务」时自动展开一次 */
+function applyDownloadTasks(tasks) {
+  const list = tasks || []
+  store.downloadTasks = list
+  const { fresh, known } = collectFreshTasks(list, knownTaskIds)
+  knownTaskIds = known
+  if (fresh.length) {
+    dockVisible.value = true
+    dockOpen.value = true
+  }
 }
 
 /* ==================== 拖入整合包导入 ==================== */
@@ -883,14 +840,18 @@ onMounted(async () => {
 
   if (window.electronAPI?.onDownloadProgress) {
     unsubscribe = window.electronAPI.onDownloadProgress((tasks) => {
-      store.downloadTasks = tasks || []
-      // 有新任务时自动展开下载坞
-      if ((tasks || []).some((x) => x.status === 'downloading')) dockOpen.value = true
+      // 进度推送每秒好几条：只有「出现新任务」才自动展开，
+      // 否则用户点收起后会被下一条进度立刻拉开。
+      applyDownloadTasks(tasks)
     })
     // 拉取一次当前任务（避免订阅前已有任务丢失）
     try {
       const existing = await window.electronAPI?.getDownloadTasks?.()
-      if (Array.isArray(existing)) store.downloadTasks = existing
+      if (Array.isArray(existing)) {
+        // 启动时已有的任务是「旧任务」，不触发自动展开
+        knownTaskIds = new Set(existing.map((x) => x?.id).filter(Boolean))
+        store.downloadTasks = existing
+      }
     } catch { /* 忽略 */ }
 
     // 全局限速
@@ -1044,31 +1005,6 @@ async function clearFinished() {
   }
 }
 
-function formatSpeed(bytesPerSec) {
-  const n = Number(bytesPerSec) || 0
-  if (n <= 0) return ''
-  if (n < 1024) return `${Math.round(n)} B/s`
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB/s`
-  return `${(n / 1024 / 1024).toFixed(2)} MB/s`
-}
-
-function dockStatus(task) {
-  if (!task) return ''
-  if (task.status === 'completed') return t('dock.status.done')
-  if (task.status === 'cancelled') return t('dock.status.cancelled')
-  if (task.status === 'paused') {
-    const pct = task.progress || 0
-    return t('dock.status.paused', { pct })
-  }
-  if (task.status === 'failed') {
-    return task.error ? `${t('dock.status.failed')} · ${task.error}` : t('dock.status.failed')
-  }
-  const pct = task.progress || 0
-  const spd = formatSpeed(task.speed)
-  const base = t('dock.status.downloading', { pct })
-  return spd ? `${base} · ${spd}` : base
-}
-
 /* ---------------- 下载任务控制（暂停/继续/取消/重试/限速） ---------------- */
 const globalRateLimit = ref(0)
 
@@ -1124,12 +1060,25 @@ function toFileUrl(p) {
   width: 100%;
   height: 100%;
   background: var(--bg);
-  border-radius: 10px;
+  /* Apple 风格：整窗大圆角。原生形状由 main.js 的 setShape 同步成同一个半径，
+     两边必须一致，否则系统圆角会在大圆角上切出「台阶」。 */
+  border-radius: var(--win-radius);
   border: 1px solid var(--border);
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  /* 圆角边缘更柔和：用高光描边代替硬边框 */
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .04),
+    0 1px 2px rgba(0, 0, 0, .10);
 }
+
+.window.maximized {
+  /* 最大化时窗口贴到屏幕边缘，圆角必须归零，否则四角会露出桌面 */
+  border-radius: 0;
+  border: none;
+}
+.window.maximized .titlebar { border-radius: 0; }
 
 /* 折射滤镜定义：不占布局、不接收事件 */
 .lg-defs {
@@ -1171,7 +1120,7 @@ function toFileUrl(p) {
   height: 44px;
   flex: 0 0 44px;
   background: var(--surface);
-  border-radius: 10px 10px 0 0;
+  border-radius: var(--win-radius) var(--win-radius) 0 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1222,8 +1171,8 @@ function toFileUrl(p) {
 
 /* ---------- 左侧导航 ---------- */
 .sidebar {
-  width: 188px;
-  flex: 0 0 188px;
+  width: 144px;
+  flex: 0 0 144px;
   background: var(--bg);
   padding-top: 8px;
   display: flex;
@@ -1275,109 +1224,11 @@ function toFileUrl(p) {
   contain: layout style;
 }
 
-/* ---------- 下载浮层 ---------- */
-.download-dock {
-  position: absolute;
-  right: 24px;
-  bottom: 24px;
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-.dock-panel {
-  width: 360px;
-  max-height: 380px;
-  margin-bottom: 10px;
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.dock-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 14px 8px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.dock-head-right { display: flex; align-items: center; gap: 6px; }
-.dock-rate {
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font-size: 11px;
-  padding: 3px 4px;
-  outline: none;
-  cursor: pointer;
-}
-.dock-list { padding: 0 12px 12px; overflow-y: auto; }
-.dock-empty { padding: 12px 4px; font-size: 12px; }
-.dock-item { padding: 8px 4px; }
-.dock-item-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.dock-item-title { font-size: 13px; flex: 1; min-width: 0; }
-.dock-item-actions { display: flex; gap: 4px; flex: 0 0 auto; }
-.mini {
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
-  border-radius: 5px;
-  font-size: 11px;
-  padding: 2px 7px;
-  cursor: pointer;
-  transition: background .12s ease, border-color .12s ease;
-}
-.mini:hover { background: var(--hover); border-color: var(--accent); color: var(--accent); }
-.dock-fab {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  border: none;
-  background: var(--accent-fill);
-  color: #fff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 0 16px rgba(0, 0, 0, .38);
-  transition: background .12s ease, transform .12s ease;
-}
-.dock-fab:hover { background: var(--accent-hover); transform: translateY(-1px); }
-.dock-fab.active { background: var(--accent-hover); }
+/* ---------- 下载浮层 ----------
+ * 样式与结构已移到 src/components/DownloadDock.vue（同一份组件跑两条渲染路径：
+ * portal 到 body / inline 留在窗口内）。这里只保留全局主题钩子，
+ * 见 src/styles/launcher.css 里的 html.liquid-mode .dock-panel 等规则。 */
 
-/* 按钮行：下载按钮在右，“结束运行”按钮自动排在其左侧；
-   下载按钮隐藏时“结束运行”按钮自动占据其位置（同一锚点，随窗口变化） */
-.dock-actions {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-end;
-  gap: 10px;
-}
-.stop-fab {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  border: none;
-  background: #d9534f;
-  color: #fff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 0 16px rgba(0, 0, 0, .38);
-  transition: background .12s ease, transform .12s ease, opacity .12s ease;
-}
-.stop-fab:hover { background: #c9302c; transform: translateY(-1px); }
-.stop-fab:disabled { opacity: .6; cursor: default; transform: none; }
 
 /* ---------- 拖入整合包 ---------- */
 /* 灰色蒙版：拖拽整合包时覆盖整个窗口并阻断操作 */
@@ -1402,7 +1253,7 @@ function toFileUrl(p) {
   align-items: center;
   padding: 34px 56px;
   border: 3px dashed rgba(255, 255, 255, .78);
-  border-radius: 20px;
+  border-radius: var(--radius-2xl);
   color: #fff;
   text-shadow: 0 2px 10px rgba(0, 0, 0, .38);
   animation: drop-pop calc(.24s * var(--anim-scale, 1)) cubic-bezier(.2, .9, .25, 1.12) both;
@@ -1428,7 +1279,7 @@ function toFileUrl(p) {
   width: min(440px, 88vw);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 20px 22px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, .34);
   animation: drop-pop calc(.22s * var(--anim-scale, 1)) cubic-bezier(.2, .9, .25, 1.08) both;
@@ -1463,7 +1314,7 @@ function toFileUrl(p) {
 .drop-select {
   height: 34px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-alt);
   color: var(--text);
@@ -1482,7 +1333,7 @@ function toFileUrl(p) {
   max-height: 32vh;
   overflow: auto;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--surface-alt);
   color: var(--text-secondary, #666);
   font-size: 12.5px;
@@ -1510,7 +1361,7 @@ function toFileUrl(p) {
   z-index: 9700;
   max-width: 70vw;
   padding: 10px 18px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text);

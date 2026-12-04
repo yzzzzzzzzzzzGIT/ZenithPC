@@ -1052,7 +1052,7 @@ async function exportPack() {
 .rt-group {
   background: rgba(var(--surface-alt-rgb), 0.55);
   border: 1px solid rgba(var(--border-rgb), 0.6);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -1088,7 +1088,7 @@ async function exportPack() {
 .rt-input {
   background: rgba(var(--surface-rgb), 0.7);
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 6px;
+  border-radius: 9px;
   padding: 6px 8px;
   color: var(--text);
   font-size: 13px;
@@ -1130,7 +1130,7 @@ async function exportPack() {
 .rt-slot {
   width: 44px;
   height: 44px;
-  border-radius: 6px;
+  border-radius: 9px;
   border: 1px dashed rgba(var(--border-rgb), 0.9);
   background: rgba(var(--surface-rgb), 0.5);
   color: var(--text-muted);
@@ -1193,7 +1193,7 @@ async function exportPack() {
 .rt-btn {
   background: rgba(var(--surface-rgb), 0.8);
   border: 1px solid rgba(var(--border-rgb), 0.9);
-  border-radius: 6px;
+  border-radius: 9px;
   color: var(--text);
   padding: 7px 12px;
   font-size: 12px;
@@ -1218,7 +1218,7 @@ async function exportPack() {
 .rt-icon-btn {
   width: 24px;
   height: 24px;
-  border-radius: 5px;
+  border-radius: 8px;
   border: 1px solid rgba(var(--border-rgb), 0.9);
   background: transparent;
   color: var(--text);
@@ -1232,7 +1232,7 @@ async function exportPack() {
 .rt-segmented {
   display: inline-flex;
   border: 1px solid rgba(var(--border-rgb), 0.9);
-  border-radius: 6px;
+  border-radius: 9px;
   overflow: hidden;
 }
 .rt-seg {
@@ -1272,7 +1272,7 @@ async function exportPack() {
   resize: vertical;
   background: rgba(var(--surface-rgb), 0.7);
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 10px;
   color: var(--text);
   font-family: Consolas, 'Courier New', monospace;
@@ -1294,7 +1294,7 @@ async function exportPack() {
   max-height: 76vh;
   background: rgba(var(--surface-alt-rgb), 0.98);
   border: 1px solid rgba(var(--border-rgb), 0.9);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -1327,7 +1327,7 @@ async function exportPack() {
   gap: 8px;
   background: transparent;
   border: none;
-  border-radius: 6px;
+  border-radius: 9px;
   padding: 6px 8px;
   color: var(--text);
   cursor: pointer;
@@ -1339,7 +1339,7 @@ async function exportPack() {
 .rt-pick-icon {
   width: 22px;
   height: 22px;
-  border-radius: 4px;
+  border-radius: 7px;
   background: var(--accent-soft);
   color: var(--text);
   display: flex;

@@ -559,7 +559,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding: 10px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 10px;
+  border-radius: 14px;
   background: rgba(var(--surface-alt-rgb), 0.5);
 }
 .gt-field {
@@ -578,7 +578,7 @@ onBeforeUnmount(() => {
 .gt-input {
   background: rgba(var(--surface-alt-rgb), 0.7);
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   color: var(--text);
   padding: 7px 10px;
   outline: none;
@@ -619,7 +619,7 @@ onBeforeUnmount(() => {
 }
 .gt-group {
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 10px;
   background: rgba(var(--surface-alt-rgb), 0.5);
   display: flex;
@@ -649,7 +649,7 @@ onBeforeUnmount(() => {
   height: 28px;
   padding: 0;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 6px;
+  border-radius: 9px;
   background: transparent;
   cursor: pointer;
 }
@@ -664,7 +664,7 @@ onBeforeUnmount(() => {
   height: 28px;
   flex: 0 0 26px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 6px;
+  border-radius: 9px;
   background: transparent;
   color: var(--text);
   cursor: pointer;
@@ -687,7 +687,7 @@ onBeforeUnmount(() => {
 .gt-btn {
   background: rgba(var(--surface-alt-rgb), 0.7);
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   color: var(--text);
   padding: 7px 12px;
   cursor: pointer;
@@ -722,7 +722,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   padding: 6px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
   color: var(--text);
   cursor: pointer;
@@ -735,7 +735,7 @@ onBeforeUnmount(() => {
 .gt-preset-strip {
   display: flex;
   height: 8px;
-  border-radius: 4px;
+  border-radius: 7px;
   overflow: hidden;
 }
 .gt-preset-chip {
@@ -763,7 +763,7 @@ onBeforeUnmount(() => {
 .gt-seg {
   display: inline-flex;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
   width: fit-content;
 }
@@ -807,7 +807,7 @@ onBeforeUnmount(() => {
   gap: 3px;
   padding: 6px 8px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
   color: var(--text);
   cursor: pointer;
@@ -837,7 +837,7 @@ onBeforeUnmount(() => {
   min-height: 72px;
   padding: 14px 12px;
   border: 1px solid rgba(var(--border-rgb), 0.6);
-  border-radius: 8px;
+  border-radius: 12px;
   background: rgba(var(--surface-rgb), 0.6);
   white-space: pre-wrap;
   word-break: break-word;

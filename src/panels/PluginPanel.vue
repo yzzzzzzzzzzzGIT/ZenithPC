@@ -492,7 +492,7 @@ onMounted(() => {
 
 /* 应用内弹窗 */
 .dlg-mask { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.32); backdrop-filter: blur(6px); }
-.dlg { width: min(440px, 86vw); background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28); }
+.dlg { width: min(440px, 86vw); background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 18px; padding: 18px 20px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28); }
 .dlg-title { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
 .dlg-body { font-size: 13px; line-height: 1.65; white-space: pre-line; color: var(--text-secondary, #555); max-height: 46vh; overflow: auto; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
@@ -505,7 +505,7 @@ onMounted(() => {
 .mk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px; align-items: start; }
 .mk-tile {
   display: flex; flex-direction: column; align-items: center; gap: 9px;
-  padding: 16px 8px 12px; border-radius: 12px; cursor: pointer;
+  padding: 16px 8px 12px; border-radius: 16px; cursor: pointer;
   border: 1px solid rgba(var(--border-rgb), 0.8);
   background: rgba(var(--surface-alt-rgb), 0.5);
   color: inherit; font: inherit;
@@ -514,7 +514,7 @@ onMounted(() => {
 .mk-tile:hover { transform: translateY(-2px); border-color: var(--accent-line); background: var(--accent-soft); }
 .mk-tile:active { transform: translateY(0) scale(.98); }
 .mk-tile-icon {
-  width: 56px; height: 56px; border-radius: 14px; overflow: hidden;
+  width: 56px; height: 56px; border-radius: 18px; overflow: hidden;
   display: grid; place-items: center; font-size: 28px;
   background: rgba(var(--accent-rgb), 0.1);
 }
@@ -527,14 +527,14 @@ onMounted(() => {
 /* 插件详情（下载页） */
 .mk-detail {
   display: flex; flex-direction: column; gap: 14px;
-  padding: 20px; border-radius: 12px;
+  padding: 20px; border-radius: 16px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
   background: rgba(var(--surface-alt-rgb), 0.5);
 }
 .mk-back { align-self: flex-start; }
 .mk-detail-head { display: flex; align-items: center; gap: 18px; }
 .mk-detail-icon {
-  width: 76px; height: 76px; flex-shrink: 0; border-radius: 18px; overflow: hidden;
+  width: 76px; height: 76px; flex-shrink: 0; border-radius: 22px; overflow: hidden;
   display: grid; place-items: center; font-size: 38px;
   background: rgba(var(--accent-rgb), 0.1);
 }
@@ -562,13 +562,13 @@ onMounted(() => {
 
 .tabs {
   display: flex; gap: 4px; padding: 3px;
-  border-radius: 8px; width: fit-content;
+  border-radius: 12px; width: fit-content;
   background: rgba(var(--surface-alt-rgb), 0.6);
   border: 1px solid rgba(var(--border-rgb), 0.7);
 }
 .tab {
   border: 0; background: transparent; cursor: pointer;
-  padding: 5px 14px; border-radius: 6px;
+  padding: 5px 14px; border-radius: 9px;
   font-size: 12px; color: var(--text-muted);
   transition: background .18s ease, color .18s ease;
 }
@@ -585,8 +585,8 @@ onMounted(() => {
 
 .market-bar { display: flex; align-items: center; justify-content: space-between; }
 .market-source { font-size: 11px; }
-.market-notice { font-size: 12px; margin: 8px 0; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255, 180, 60, 0.3); background: rgba(255, 180, 60, 0.08); }
-.market-error { padding: 14px; border-radius: 10px; background: rgba(220, 80, 80, 0.08); border: 1px solid rgba(220, 80, 80, 0.2); }
+.market-notice { font-size: 12px; margin: 8px 0; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255, 180, 60, 0.3); background: rgba(255, 180, 60, 0.08); }
+.market-error { padding: 14px; border-radius: 14px; background: rgba(220, 80, 80, 0.08); border: 1px solid rgba(220, 80, 80, 0.2); }
 .market-error-msg { font-size: 11px; margin-top: 4px; }
 .market-perms { margin-top: 2px; }
 .combo-warn { font-size: 11px; line-height: 1.5; color: #d9822b; }
@@ -594,12 +594,12 @@ onMounted(() => {
 .plugin-card {
   display: flex; gap: 12px; padding: 12px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 10px;
+  border-radius: 14px;
   background: rgba(var(--surface-alt-rgb), 0.5);
 }
 .plugin-icon {
   width: 56px; height: 56px; flex-shrink: 0;
-  border-radius: 10px; overflow: hidden;
+  border-radius: 14px; overflow: hidden;
   background: rgba(var(--accent-rgb), 0.1);
   display: flex; align-items: center; justify-content: center;
 }
@@ -618,7 +618,7 @@ onMounted(() => {
 .plugin-perms summary { cursor: pointer; font-size: 11px; }
 .perm-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .perm-tag {
-  font-size: 10px; padding: 1px 6px; border-radius: 4px;
+  font-size: 10px; padding: 1px 6px; border-radius: 7px;
   background: rgba(var(--accent-rgb), 0.12); color: var(--accent);
   font-family: 'Consolas', monospace;
 }

@@ -1,13 +1,17 @@
 <template>
   <div ref="root" class="combobox" :class="{ open }">
-    <div class="trigger" @click="toggle">
+    <div ref="trigger" class="trigger" @click="toggle">
       <span class="value" :class="{ placeholder: !hasValue }">{{ displayText }}</span>
       <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
         <path d="M0 0 L5 5 L10 0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
     </div>
+    <!-- 菜单用 position: fixed 覆盖层渲染：
+         以前它 absolute 定位在 .combobox 里，展开时会被容器裁剪 / 撑高整行
+         （版本、加载器筛选一展开整栏就被推开）。固定定位后完全脱离布局流，
+         永远「直接展开」在触发框下方，不会再动到外面任何一栏的高度。 -->
     <transition name="fade">
-      <div v-if="open" class="menu">
+      <div v-if="open" class="menu menu-fixed" :style="menuStyle">
         <div
           v-if="clearable && hasValue"
           class="option option-clear"
@@ -37,7 +41,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 
 const props = defineProps({
   modelValue: { type: [String, Number, null], default: null },
@@ -51,7 +55,10 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'change'])
 
 const root = ref(null)
+const trigger = ref(null)
 const open = ref(false)
+/** 覆盖层坐标（视口坐标）：在打开的那一刻按触发框位置算一次 */
+const menuStyle = ref({})
 
 const normalizedOptions = computed(() =>
   props.options.map((o) =>
@@ -67,17 +74,70 @@ const displayText = computed(() => {
   return hit ? hit.label : props.placeholder
 })
 
+/** 把菜单摆到触发框正下方；空间不足时向上翻，并夹在视口内 */
+const MENU_MAX_H = 260
+function placeMenu() {
+  const el = trigger.value
+  if (!el) return
+  const r = el.getBoundingClientRect()
+  const gap = 6
+  const below = window.innerHeight - r.bottom - gap
+  const above = r.top - gap
+  // 优先向下展开；下方空间不足且上方更宽裕时向上展开
+  const flip = below < 160 && above > below
+  const height = Math.min(MENU_MAX_H, Math.max(120, flip ? above : below))
+  const top = flip ? Math.max(8, r.top - gap - height) : r.bottom + gap
+  const width = Math.max(140, r.width)
+  const left = Math.min(Math.max(8, r.left), window.innerWidth - width - 8)
+  menuStyle.value = {
+    position: 'fixed',
+    top: top + 'px',
+    left: left + 'px',
+    width: width + 'px',
+    maxHeight: height + 'px',
+    zIndex: 3000
+  }
+}
+
 function toggle() {
   open.value = !open.value
+  if (open.value) placeMenu()
 }
+
 function choose(value) {
   emit('update:modelValue', value)
   emit('change', value)
   open.value = false
 }
+
 function onDocClick(e) {
-  if (root.value && !root.value.contains(e.target)) open.value = false
+  if (open.value && root.value && !root.value.contains(e.target)) open.value = false
 }
-onMounted(() => document.addEventListener('mousedown', onDocClick))
-onBeforeUnmount(() => document.removeEventListener('mousedown', onDocClick))
+function onViewportChange() {
+  if (open.value) placeMenu()
+}
+
+// 外部把值改掉（例如切换分类清空筛选）时不残留展开状态
+watch(() => props.modelValue, () => {
+  if (open.value) placeMenu()
+})
+
+onMounted(() => {
+  document.addEventListener('mousedown', onDocClick)
+  window.addEventListener('resize', onViewportChange)
+  window.addEventListener('scroll', onViewportChange, true)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('mousedown', onDocClick)
+  window.removeEventListener('resize', onViewportChange)
+  window.removeEventListener('scroll', onViewportChange, true)
+})
 </script>
+
+<style scoped>
+.menu-fixed {
+  /* 固定定位覆盖层：不参与父级布局，也不会被 overflow 裁剪 */
+  position: fixed;
+  box-sizing: border-box;
+}
+</style>

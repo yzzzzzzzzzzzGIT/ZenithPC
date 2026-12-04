@@ -663,7 +663,7 @@ watch(
 .st-input {
   background: rgba(var(--surface-alt-rgb), 0.7);
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   color: var(--text);
   padding: 7px 10px;
   outline: none;
@@ -677,7 +677,7 @@ watch(
 .st-seg {
   display: inline-flex;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
 }
 .st-seg-full {
@@ -700,7 +700,7 @@ watch(
 .st-btn {
   background: rgba(var(--surface-alt-rgb), 0.7);
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   color: var(--text);
   padding: 7px 12px;
   cursor: pointer;
@@ -735,7 +735,7 @@ watch(
   flex: 1;
   min-width: 0;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 10px;
+  border-radius: 14px;
   overflow: hidden;
   background: rgba(var(--surface-rgb), 0.6);
 }
@@ -819,7 +819,7 @@ watch(
 }
 .st-group {
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 10px;
   background: rgba(var(--surface-alt-rgb), 0.5);
   display: flex;
@@ -847,7 +847,7 @@ watch(
   width: 12px;
   height: 12px;
   flex: 0 0 12px;
-  border-radius: 3px;
+  border-radius: 6px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
 }
 .st-block-name {
@@ -873,7 +873,7 @@ watch(
   flex-direction: column;
   gap: 4px;
   padding: 8px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: rgba(var(--surface-rgb), 0.6);
   border: 1px solid rgba(var(--border-rgb), 0.6);
 }

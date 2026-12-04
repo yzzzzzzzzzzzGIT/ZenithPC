@@ -6,6 +6,36 @@
  */
 export const CHANGELOG = [
   {
+    version: '1.1.0.2',
+    date: '2026-12-04',
+    zh: [
+      '修复右下角下载坞：下载中收起后会被进度推送立刻弹回来',
+      '下载坞改为多路径渲染（独立层 / 窗口内嵌，设置页可切换）',
+      '下载坞新增收起按钮与进行中任务角标',
+      '修复右下角下载按钮周围的方形模糊色块',
+      '统一 Apple 风格圆角：窗口、卡片、控件圆角全部对齐',
+      '修复液态玻璃主题下圆角边缘的阶梯状硬边',
+      '液态玻璃主题下所有控件改为毛玻璃，且不再逐个加边框',
+      '修复明亮白主题下卡片圆角外侧的脏阴影',
+      '侧栏收窄并新增折叠开关，窗口圆角更克制',
+      '新增弹簧式过渡曲线，按钮 / 开关 / 面板切换更顺滑',
+      '液态玻璃主题移至主题列表末位'
+    ],
+    en: [
+      'Fixed the download dock reopening itself on every progress push after collapsing',
+      'Download dock now renders on multiple paths (separate layer / inline, switchable in Settings)',
+      'Added a collapse button and an in-progress badge to the download dock',
+      'Fixed the square blur patch around the download button',
+      'Unified Apple-style corner radii across window, cards and controls',
+      'Fixed stair-step edges on rounded corners in liquid glass',
+      'All controls use frosted glass in liquid glass, without per-item borders',
+      'Fixed dirty shadow outside card corners in the light theme',
+      'Narrower sidebar with a collapse toggle; more restrained window radius',
+      'Added spring easing for buttons, switches and panel transitions',
+      'Moved the liquid glass theme to the end of the theme list'
+    ]
+  },
+  {
     version: '1.1.0',
     date: '2026-11-22',
     zh: [

@@ -9,7 +9,16 @@ import { app } from 'electron'
 export const DEP_FLAG = '.zenith-dependency'
 
 /**
- * 集中管理目录布局：exe 同级创建 ZenithPC（启动器数据）与 .minecraft（游戏）
+ * 集中管理目录布局。
+ *
+ * 游戏目录（.minecraft）允许多个并存：
+ *  - primary   启动器目录下的 .minecraft（默认主用）
+ *  - secondary %APPDATA%\.minecraft（默认备用，官方启动器目录）
+ *  - custom    用户自己添加的任意目录
+ *
+ * 列表只用于「多目录扫描与展示」，真正读写时始终有一个 ActiveRoot：
+ * 启动某个版本 / 安装某个版本时，会先把它所在的目录设为 ActiveRoot，
+ * 其余取目录路径的旧代码（game-paths:* / ModsDirFor 等）因此不需要改签名。
  */
 export class GamePaths {
   /**
@@ -26,17 +35,77 @@ export class GamePaths {
     return path.dirname(app.getPath('exe'))
   }
 
-  /** 用户在设置中自定义的游戏根目录（绝对路径）；为空时用 exe 同级的 .minecraft */
+  /** 主用游戏目录的显式覆盖（旧配置项 minecraftRoot，保留兼容） */
   static _customMinecraftRoot = ''
 
-  /** 由主进程在加载设置后调用，应用自定义游戏目录 */
+  /** 用户添加的游戏目录列表：[{ id, name, path, role }] */
+  static _gameDirs = []
+
+  /** 当前生效的目录 id（空串表示列表第一项，通常是 primary） */
+  static _activeRootId = ''
+
+  /** 由主进程在加载设置后调用，应用自定义主用游戏目录 */
   static setMinecraftRoot(dir) {
     const d = String(dir || '').trim()
     this._customMinecraftRoot = d && path.isAbsolute(d) ? d : ''
   }
 
+  /** 由主进程在加载设置后调用，应用完整游戏目录列表 */
+  static setGameDirs(list) {
+    this._gameDirs = Array.isArray(list)
+      ? list
+          .filter((x) => x && String(x.path || '').trim())
+          .map((x) => ({
+            id: String(x.id || ''),
+            name: String(x.name || ''),
+            path: String(x.path),
+            role: String(x.role || 'custom')
+          }))
+      : []
+  }
+
+  /** 全部游戏目录；未配置时退回单项（exe 同级 .minecraft） */
+  static get GameDirs() {
+    if (this._gameDirs.length) return this._gameDirs
+    return [
+      {
+        id: 'primary',
+        name: '主用目录',
+        path: this._customMinecraftRoot || path.join(this.exeDirectory, '.minecraft'),
+        role: 'primary'
+      }
+    ]
+  }
+
+  static setActiveRoot(id) {
+    const key = String(id || '')
+    this._activeRootId = this.GameDirs.some((x) => x.id === key) ? key : ''
+  }
+
+  static get ActiveRoot() {
+    return this.GameDirs.find((x) => x.id === this._activeRootId) || this.GameDirs[0]
+  }
+
+  /**
+   * 找出某个版本实际所在的游戏目录：
+   * 依次在全部目录里找 versions/<id>，找不到（如尚未安装）时回退到 ActiveRoot。
+   */
+  static rootForVersion(versionId) {
+    const id = String(versionId || '').trim()
+    if (id) {
+      for (const dir of this.GameDirs) {
+        try {
+          if (fs.existsSync(path.join(dir.path, 'versions', id))) return dir
+        } catch {
+          /* 忽略无权访问的目录 */
+        }
+      }
+    }
+    return this.ActiveRoot
+  }
+
   static get MinecraftRoot() {
-    return this._customMinecraftRoot || path.join(this.exeDirectory, '.minecraft')
+    return this.ActiveRoot.path || this._customMinecraftRoot || path.join(this.exeDirectory, '.minecraft')
   }
 
   static get LauncherRoot() {
@@ -86,7 +155,8 @@ export class GamePaths {
   }
 
   static VersionDir(versionId) {
-    return path.join(this.VersionsRoot, versionId)
+    const root = this.rootForVersion(versionId)
+    return path.join(root.path || this.MinecraftRoot, 'versions', String(versionId || ''))
   }
 
   static VersionJsonPath(versionId) {
@@ -103,12 +173,12 @@ export class GamePaths {
 
   static GameDirFor(versionId) {
     const id = String(versionId || '').trim()
-    // 未指定版本 或 关闭隔离：统一使用 .minecraft 根目录，
+    // 未指定版本 或 关闭隔离：统一使用当前游戏根目录，
     // 避免生成 instances/（空 id）这种永远不被游戏读取的错误目录
     if (!this.VersionIsolation || !id) {
       return this.MinecraftRoot
     }
-    return path.join(this.InstancesRoot, id)
+    return path.join(path.join(this.MinecraftRoot, 'instances'), id)
   }
 
   static ModsDirFor(versionId) {
@@ -147,11 +217,17 @@ export class GamePaths {
   }
 
   static ensureBaseDirectories() {
+    for (const dir of this.GameDirs) {
+      try {
+        fs.mkdirSync(dir.path, { recursive: true })
+      } catch {
+        /* 忽略目录创建失败 */
+      }
+    }
     try {
       fs.mkdirSync(this.LauncherRoot, { recursive: true })
-      fs.mkdirSync(this.MinecraftRoot, { recursive: true })
-    } catch (e) {
-      // 忽略目录创建失败
+    } catch {
+      /* 忽略 */
     }
   }
 }

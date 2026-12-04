@@ -91,6 +91,9 @@
         <button class="btn" :disabled="accBusy" @click="toggleAddForm('custom')">
           {{ tt('accmulti.addCustom') }}
         </button>
+        <button class="btn" :disabled="accBusy" @click="addOfflineAccount">
+          {{ tt('accmulti.addOffline') }}
+        </button>
       </div>
 
       <div v-if="addForm" class="acc-add">
@@ -609,6 +612,24 @@ async function applyOffline() {
   authStatus.value = t('account.appliedOffline')
 }
 
+/**
+ * 把离线账户也纳入「账户管理」列表：
+ * 统一管理所有账户（微软 / LittleSkin / 自定义 / 离线），切换时都走 switchAccount()。
+ */
+async function addOfflineAccount() {
+  accBusy.value = true
+  try {
+    const name = String(offlineName.value || '').trim() || 'Player'
+    const rec = { id: uid(), source: 'offline', name, uuid: '', model: skinModel.value }
+    const added = await addAccountRecord(rec)
+    if (added) await switchAccount({ ...rec, source: 'offline' })
+  } catch (e) {
+    accStatus.value = tt('accmulti.loginFailed') + '：' + (e?.message || e)
+  } finally {
+    accBusy.value = false
+  }
+}
+
 /* ---------------- 3D 皮肤库视图切换 ---------------- */
 const viewMode = ref(settings.skinLibView === 'list' ? 'list' : 'grid')
 async function setView(mode) {
@@ -667,6 +688,20 @@ async function addAccountRecord(rec) {
 async function switchAccount(a) {
   accBusy.value = true
   try {
+    // 离线账户：切回离线身份，并把昵称同步到输入框
+    if (a.source === 'offline') {
+      offlineName.value = a.name || 'Player'
+      await persistSettings({
+        accountSource: 'offline',
+        offlineName: a.name || 'Player',
+        playerName: a.name || 'Player',
+        accountName: '',
+        accountToken: '',
+        accountUuid: ''
+      })
+      accStatus.value = tt('accmulti.switched', { name: a.name })
+      return
+    }
     await persistSettings({
       accountSource: a.source,
       accountName: a.name || '',
@@ -848,7 +883,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 14px;
   background: var(--surface-alt);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 16px;
   margin: 16px 0 4px;
 }
@@ -867,7 +902,7 @@ onBeforeUnmount(() => {
   min-width: 152px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 4px;
   z-index: 60;
   box-shadow: 0 0 26px rgba(0, 0, 0, .42);
@@ -881,7 +916,7 @@ onBeforeUnmount(() => {
   color: var(--text);
   font-size: 13px;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: 9px;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -902,7 +937,7 @@ onBeforeUnmount(() => {
   margin-top: 14px;
   padding: 12px 14px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 10px;
+  border-radius: 14px;
   background: rgba(var(--surface-alt-rgb), 0.4);
   display: flex;
   flex-direction: column;
@@ -924,7 +959,7 @@ onBeforeUnmount(() => {
 }
 .ms-guide {
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: rgba(var(--accent-rgb), 0.08);
   border: 1px solid rgba(var(--accent-rgb), 0.35);
 }
@@ -942,7 +977,7 @@ onBeforeUnmount(() => {
   margin-top: 12px;
   padding: 12px 14px;
   border: 1px solid rgba(var(--accent-rgb), 0.45);
-  border-radius: 10px;
+  border-radius: 14px;
   background: rgba(var(--accent-rgb), 0.08);
   display: flex;
   flex-direction: column;
@@ -964,7 +999,7 @@ onBeforeUnmount(() => {
   user-select: all;
   text-align: center;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: rgba(var(--surface-rgb), 0.7);
 }
 
@@ -972,7 +1007,7 @@ onBeforeUnmount(() => {
 .seg {
   display: inline-flex;
   background: var(--surface-alt);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 3px;
   gap: 3px;
   align-self: flex-start;
@@ -982,7 +1017,7 @@ onBeforeUnmount(() => {
   background: transparent;
   color: var(--text-muted);
   padding: 7px 14px;
-  border-radius: 6px;
+  border-radius: 9px;
   font-size: 13px;
   cursor: pointer;
   transition: background .12s ease, color .12s ease;
@@ -1018,7 +1053,7 @@ onBeforeUnmount(() => {
 .sec-head .title-md { margin: 0; }
 
 /* 小号按钮 */
-.btn.sm { padding: 5px 12px; font-size: 12px; border-radius: 7px; }
+.btn.sm { padding: 5px 12px; font-size: 12px; border-radius: 11px; }
 
 /* 3D 列表视图（皮肤库 / 我的皮肤） */
 .skin-list { display: flex; flex-direction: column; gap: 10px; }
@@ -1028,7 +1063,7 @@ onBeforeUnmount(() => {
   gap: 14px;
   background: var(--surface-alt);
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 10px 12px;
   transition: border-color .12s ease, background .12s ease;
 }
@@ -1055,7 +1090,7 @@ onBeforeUnmount(() => {
 .acc-list { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
 .acc-item {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--surface-alt);
   padding: 10px 12px;
   transition: border-color .12s ease, background .12s ease;
@@ -1090,7 +1125,7 @@ onBeforeUnmount(() => {
   gap: 2px;
   margin-top: 12px;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--surface-alt);
   border: 1px solid var(--border);
 }

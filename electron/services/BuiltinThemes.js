@@ -67,6 +67,30 @@ export const BUILTIN_THEMES = [
   { id: 'gray', content: darkTheme('gray', '石墨灰', 'Graphite', '#8A8F99', { background: '#1C1D20', surface: '#26272B', surfaceAlt: '#2F3035' }) },
   { id: 'glass', content: darkTheme('glass', '玻璃蓝', 'Glass Blue', '#4C8BF5', { glass: true, opacity: 82 }) },
   {
+    id: 'light',
+    content: `# ZenithPC 主题：明亮白
+id: light
+name: 明亮白
+nameEn: Light
+author: ZenithPC
+version: 1
+
+colors:
+  accent: "#3A78E0"
+  background: "#F4F5F8"
+  surface: "#FFFFFF"
+  surfaceAlt: "#EDEFF4"
+  border: "#D6DAE3"
+  text: "#1E2028"
+  textMuted: "#5A6070"
+
+window:
+  glass: false
+  opacity: 88
+`
+  },
+  // 液态玻璃固定在最后：它是特效主题，放在列表末尾避免误选
+  {
     id: 'liquid',
     content: `# ZenithPC 主题：液态玻璃
 id: liquid
@@ -88,29 +112,6 @@ window:
   glass: true
   opacity: 100
   effect: liquid
-`
-  },
-  {
-    id: 'light',
-    content: `# ZenithPC 主题：明亮白
-id: light
-name: 明亮白
-nameEn: Light
-author: ZenithPC
-version: 1
-
-colors:
-  accent: "#3A78E0"
-  background: "#F4F5F8"
-  surface: "#FFFFFF"
-  surfaceAlt: "#EDEFF4"
-  border: "#D6DAE3"
-  text: "#1E2028"
-  textMuted: "#5A6070"
-
-window:
-  glass: false
-  opacity: 88
 `
   }
 ]

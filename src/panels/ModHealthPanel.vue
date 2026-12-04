@@ -310,7 +310,7 @@ onMounted(loadInstances)
 .mh-issues { display: flex; flex-direction: column; gap: 8px; }
 .mh-issue {
   display: flex; gap: 10px; align-items: flex-start;
-  padding: 10px 12px; border-radius: 8px;
+  padding: 10px 12px; border-radius: 12px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
   background: rgba(var(--surface-alt-rgb), 0.5);
 }
@@ -332,7 +332,7 @@ onMounted(loadInstances)
 .mh-list { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .mh-mod {
   display: flex; align-items: center; gap: 10px;
-  padding: 6px 10px; border-radius: 6px;
+  padding: 6px 10px; border-radius: 9px;
   background: rgba(var(--surface-alt-rgb), 0.4);
   font-size: 12px;
 }
@@ -352,7 +352,7 @@ onMounted(loadInstances)
 .mh-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
 .mu-list { display: flex; flex-direction: column; gap: 8px; }
 .mu-item {
-  padding: 10px 12px; border-radius: 8px;
+  padding: 10px 12px; border-radius: 12px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
   background: rgba(var(--surface-alt-rgb), 0.5);
   display: flex; flex-direction: column; gap: 4px;

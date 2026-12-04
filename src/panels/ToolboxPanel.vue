@@ -27,77 +27,6 @@
         <ModHealthPanel />
       </section>
 
-      <!-- ================= 实例管理 ================= -->
-      <section v-else-if="active === 'instances'">
-        <div class="group-head">
-          <div class="title-md">{{ t('instances.list') }}</div>
-          <div class="line"></div>
-          <span class="muted tiny-text">{{ t('instances.count', { n: instances.length }) }}</span>
-        </div>
-
-        <div v-if="!instances.length" class="muted empty">{{ t('toolbox.empty') }}</div>
-        <div v-else class="inst-list">
-          <div
-            v-for="ins in instances"
-            :key="ins.id"
-            class="inst-row"
-            :class="{ active: selectedInstance === ins.id }"
-            @click="selectInstance(ins.id)"
-          >
-            <div class="inst-main">
-              <div class="inst-name">{{ ins.name }}</div>
-              <div class="muted inst-meta">
-                {{ ins.id }} · {{ t('instances.dir') }}：{{ ins.dir }}
-              </div>
-              <div class="muted inst-meta">
-                mods {{ ins.mods }} · {{ t('instances.worlds') }} {{ ins.worlds }} ·
-                {{ t('instances.lastPlayed') }}：{{ fmtTime(ins.lastPlayed) }}
-              </div>
-            </div>
-            <div class="inst-actions">
-              <button class="btn ghost tiny" @click.stop="openInstance(ins.id)">{{ t('toolbox.openFolder') }}</button>
-              <button class="btn ghost tiny" @click.stop="cloneInstance(ins)">{{ t('instances.clone') }}</button>
-              <button class="btn danger tiny" @click.stop="removeInstance(ins)">{{ t('instances.remove') }}</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="group-head" style="margin-top:22px">
-          <div class="title-md">{{ t('instances.new') }}</div>
-          <div class="line"></div>
-        </div>
-        <div class="form-grid">
-          <label class="field">
-            <span class="muted">{{ t('instances.id') }}</span>
-            <input v-model="newInstance.id" class="textbox" placeholder="MyInstance" />
-          </label>
-          <label class="field">
-            <span class="muted">{{ t('instances.name') }}</span>
-            <input v-model="newInstance.name" class="textbox" />
-          </label>
-          <label class="field">
-            <span class="muted">{{ t('instances.note') }}</span>
-            <input v-model="newInstance.notes" class="textbox" />
-          </label>
-        </div>
-        <div class="row" style="margin-top:12px">
-          <button class="btn accent" :disabled="busy" @click="createInstance">{{ t('instances.create') }}</button>
-          <button class="btn ghost" :disabled="busy || !selectedInstance" @click="checkConflicts">
-            {{ t('instances.conflicts') }}
-          </button>
-        </div>
-
-        <div v-if="conflicts" class="notice" :class="{ warn: conflicts.conflicts && conflicts.conflicts.length }" style="margin-top:12px">
-          <span class="dot"></span>
-          <span v-if="conflicts.conflicts && conflicts.conflicts.length">
-            <span v-for="(c, i) in conflicts.conflicts" :key="i" style="display:block">
-              {{ c.reason || c.type }} — {{ (c.files || []).join(', ') }}
-            </span>
-          </span>
-          <span v-else>{{ t('crash.noMatch') }}</span>
-        </div>
-      </section>
-
       <!-- ================= 存档时光机 ================= -->
       <section v-else-if="active === 'timemachine'">
         <SaveTimeMachinePanel />
@@ -338,7 +267,10 @@
           <div class="title-md">{{ t('java.detected') }}</div>
           <div class="line"></div>
           <button class="btn ghost tiny" :disabled="busy" @click="loadJava">{{ t('toolbox.refresh') }}</button>
+          <button class="btn ghost tiny" :disabled="busy" @click="pickJavaFile">{{ t('java.pickFile') }}</button>
         </div>
+        <div class="muted hint">{{ t('java.autoScanHint') }}</div>
+
         <div v-if="!javas.length" class="muted empty">{{ t('java.none') }}</div>
         <table v-else class="tb-table">
           <thead>
@@ -349,8 +281,11 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="j in javas" :key="j.javaPath">
-              <td>{{ j.major }}（{{ j.version }}）</td>
+            <tr v-for="j in javas" :key="j.javaPath" :class="{ picked: isSuitable(j) }">
+              <td>
+                Java {{ j.major }}（{{ j.version }}）
+                <span v-if="isSuitable(j)" class="badge accent" style="margin-left:6px">{{ t('java.autoPicked') }}</span>
+              </td>
               <td class="ellipsis mono">{{ j.javaPath }}</td>
               <td class="cell-actions">
                 <button class="btn ghost tiny" @click="selectJava(j)">{{ t('java.select') }}</button>
@@ -358,7 +293,9 @@
             </tr>
           </tbody>
         </table>
-
+        <div class="muted hint" style="margin-top:10px">
+          {{ currentJavaPath ? t('java.currentIs', { path: currentJavaPath }) : t('java.currentAuto') }}
+        </div>
         <div class="group-head" style="margin-top:22px">
           <div class="title-md">{{ t('java.manualInstall') }}</div>
           <div class="line"></div>
@@ -375,55 +312,34 @@
         <div class="muted hint">{{ t('java.manualHint') }}</div>
       </section>
 
-      <!-- ================= 启动器更新 ================= -->
-      <section v-else-if="active === 'update'">
+      <!-- ================= 游戏目录（主用 / 备用 / 自定义） ================= -->
+      <section v-else-if="active === 'dirs'">
         <div class="group-head">
-          <div class="title-md">{{ t('update.check') }}</div>
+          <div class="title-md">{{ t('launch.gameDirs') }}</div>
           <div class="line"></div>
-          <button class="btn ghost tiny" @click="openUpdateFolder">{{ t('toolbox.openFolder') }}</button>
+          <button class="btn ghost tiny" :disabled="busy" @click="addDir">{{ t('launch.addDir') }}</button>
+          <button class="btn ghost tiny" :disabled="busy" @click="refresh">{{ t('toolbox.refresh') }}</button>
         </div>
-        <div class="kv"><span class="muted">{{ t('update.current') }}</span><span>{{ appVersion || '—' }}</span></div>
+        <div class="muted hint">{{ t('gameDirs.hint') }}</div>
 
-        <div class="muted label" style="margin-top:14px">{{ t('update.feedUrl') }}</div>
-        <div class="row">
-          <input v-model="feedUrl" class="textbox" placeholder="owner/repo 或 https://.../latest.json" />
-          <button class="btn" @click="saveFeed">{{ t('update.save') }}</button>
-        </div>
-        <div class="muted hint">{{ t('update.feedHint') }}</div>
-
-        <label class="checkbox" style="margin-top:12px">
-          <input v-model="autoCheckUpdate" type="checkbox" @change="saveAutoCheck" />
-          <span class="box">
-            <svg width="13" height="11" viewBox="0 0 14 12" fill="none">
-              <path d="M2 6 L6 10 L12 2" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </span>
-          {{ t('update.autoCheck') }}
-        </label>
-
-        <div class="row" style="margin-top:16px">
-          <button class="btn accent" :disabled="busy" @click="checkUpdate">
-            {{ busy ? t('update.checking') : t('update.check') }}
-          </button>
-        </div>
-
-        <div v-if="updateResult" class="notice" :class="{ accent: updateResult.hasUpdate }" style="margin-top:14px">
-          <span class="dot"></span>
-          <span v-if="!updateResult.configured">{{ t('update.notConfigured') }}</span>
-          <span v-else-if="!updateResult.success">{{ updateResult.error }}</span>
-          <span v-else-if="updateResult.hasUpdate">{{ t('update.available', { v: updateResult.latest }) }}</span>
-          <span v-else>{{ t('update.upToDate') }}</span>
-        </div>
-
-        <div v-if="updateResult && updateResult.hasUpdate" style="margin-top:14px">
-          <div v-if="updateResult.notes" class="pre-wrap muted notes">{{ updateResult.notes }}</div>
-          <div class="row" style="margin-top:12px">
-            <button class="btn accent" :disabled="busy" @click="downloadUpdate">
-              {{ busy ? t('update.downloading') : t('update.download') }}
-            </button>
-            <button class="btn" :disabled="busy || !updateFile" @click="installUpdate">{{ t('update.install') }}</button>
+        <div class="dir-list">
+          <div v-for="root in roots" :key="root.id" class="dir-card" :class="{ active: root.active }">
+            <div class="dir-card-main">
+              <div class="dir-card-name">
+                {{ rootLabel(root) }}
+                <span class="badge soft">{{ rootRoleLabel(root.role) }}</span>
+                <span v-if="root.active" class="badge accent">{{ t('gameDirs.inUse') }}</span>
+              </div>
+              <div class="muted mono ellipsis dir-card-path">{{ root.path }}</div>
+              <div class="muted tiny-text">{{ t('gameDirs.count', { n: root.versions || 0 }) }}</div>
+            </div>
+            <div class="dir-card-actions">
+              <button class="btn ghost tiny" @click="openRoot(root)">{{ t('toolbox.openFolder') }}</button>
+              <button v-if="root.role === 'custom'" class="btn danger tiny" @click="removeRoot(root)">
+                {{ t('common.remove') }}
+              </button>
+            </div>
           </div>
-          <div v-if="progressText" class="muted hint">{{ progressText }}</div>
         </div>
       </section>
     </div>
@@ -441,17 +357,16 @@ import SaveTimeMachinePanel from './SaveTimeMachinePanel.vue'
 
 const TABS = [
   { id: 'modhealth', key: 'toolbox.tab.modhealth' },
-  { id: 'instances', key: 'toolbox.tab.instances' },
+  { id: 'dirs', key: 'toolbox.tab.dirs' },
   { id: 'timemachine', key: 'toolbox.tab.timemachine' },
   { id: 'backups', key: 'toolbox.tab.backups' },
   { id: 'crash', key: 'toolbox.tab.crash' },
   { id: 'servers', key: 'toolbox.tab.servers' },
   { id: 'modpack', key: 'toolbox.tab.modpack' },
-  { id: 'java', key: 'toolbox.tab.java' },
-  { id: 'update', key: 'toolbox.tab.update' }
+  { id: 'java', key: 'toolbox.tab.java' }
 ]
 
-const active = ref('instances')
+const active = ref('dirs')
 const busy = ref(false)
 const status = ref('')
 const progressText = ref('')
@@ -486,10 +401,76 @@ const javas = ref([])
 const javaMajor = ref(17)
 /** 可手动安装的 Java 主版本（与 Adoptium 发布对齐） */
 const javaVersions = [8, 11, 17, 21, 24]
+/** 每个主版本自动挑选出的「最合适」Java（供表格标注） */
+const javaSuitable = ref([])
+/** 当前手选的 Java（空表示自动匹配） */
+const currentJavaPath = ref(store.settings.javaPath || '')
+
+/** 游戏目录列表（主用 / 备用 / 自定义） */
+const roots = ref([])
+
+function rootLabel(root) {
+  if (root.role === 'primary') return t('launch.dirPrimary')
+  if (root.role === 'secondary') return t('launch.dirSecondary')
+  return root.name || root.path
+}
+function rootRoleLabel(role) {
+  if (role === 'primary') return t('gameDirs.primary')
+  if (role === 'secondary') return t('gameDirs.secondary')
+  return t('gameDirs.custom')
+}
+async function loadRoots() {
+  try {
+    roots.value = (await api()?.listGameRoots?.()) || []
+  } catch {
+    roots.value = []
+  }
+}
+async function addDir() {
+  try {
+    const dir = await api()?.openDirectoryPicker?.()
+    const path = Array.isArray(dir) ? dir[0] : dir
+    if (!path) return
+    busy.value = true
+    const res = await api()?.addGameRoot?.({ path })
+    if (res && res.success === false) {
+      fail(res.error || t('launch.addDirFailed'))
+      return
+    }
+    await loadRoots()
+    ok(t('launch.addDirDone'))
+  } catch (e) {
+    fail(e)
+  } finally {
+    busy.value = false
+  }
+}
+async function removeRoot(root) {
+  if (!window.confirm(t('launch.removeDirConfirm', { name: rootLabel(root) }))) return
+  busy.value = true
+  try {
+    const res = await api()?.removeGameRoot?.(root.id)
+    if (res && res.success === false) {
+      fail(res.error || '')
+      return
+    }
+    await loadRoots()
+    ok(t('launch.removeDir'))
+  } catch (e) {
+    fail(e)
+  } finally {
+    busy.value = false
+  }
+}
+async function openRoot(root) {
+  try {
+    await api()?.openGameRoot?.(root.id)
+  } catch {
+    /* 忽略 */
+  }
+}
 
 const appVersion = ref('')
-const feedUrl = ref(store.settings.updateFeedUrl || '')
-const autoCheckUpdate = ref(store.settings.autoCheckUpdate !== false)
 const updateResult = ref(null)
 const updateFile = ref('')
 
@@ -566,7 +547,10 @@ async function loadServers() {
 async function loadJava() {
   busy.value = true
   try {
+    // 自动扫描全部已安装的 Java（含启动器自带运行时 / 官方启动器 runtime / 各启动器缓存目录）
     javas.value = (await api()?.detectJava?.()) || []
+    // 每个主版本自动挑一个最合适的，在表格里标出来
+    javaSuitable.value = (await api()?.detectSuitableJava?.()) || []
   } catch (e) {
     fail(e)
   } finally {
@@ -574,10 +558,16 @@ async function loadJava() {
   }
 }
 
+/** 该 Java 是否是「自动为这个主版本选中的那个」 */
+function isSuitable(j) {
+  return javaSuitable.value.some((s) => s.javaPath === j.javaPath)
+}
+
 async function refresh() {
   busy.value = true
   status.value = ''
   try {
+    await loadRoots()
     await loadInstances()
     await loadBackups()
     await loadCrashes()
@@ -595,6 +585,7 @@ function switchTab(id) {
   if (id === 'java' && !javas.value.length) loadJava()
   if (id === 'crash') loadCrashes()
   if (id === 'servers') loadServers()
+  if (id === 'dirs') loadRoots()
   if (id === 'instances') loadWorlds()
 }
 
@@ -846,17 +837,31 @@ async function importModpack() {
 
 /* ---------------- Java ---------------- */
 async function selectJava(j) {
-  busy.value = true
   try {
+    // 走统一持久化通道（同步到主进程设置并落盘）
     await persistSettings({ javaPath: j.javaPath })
-    store.settings.javaPath = j.javaPath
-    ok(t('java.selected'))
+    currentJavaPath.value = j.javaPath
+    ok(t('java.selected') + '：' + j.javaPath)
   } catch (e) {
     fail(e)
-  } finally {
-    busy.value = false
   }
 }
+/** 手动选择 Java：只允许 java.exe / javaw.exe */
+async function pickJavaFile() {
+  try {
+    const files = await api()?.openFilePicker?.([{ name: 'Java', extensions: ['exe'] }])
+    if (!files || !files.length) return
+    const res = await api()?.validateJava?.(files[0])
+    if (!res?.success) return fail(res?.error || t('java.invalidFile'))
+    await persistSettings({ javaPath: res.javaPath })
+    currentJavaPath.value = res.javaPath
+    await loadJava()
+    ok(t('java.selected') + '：' + res.javaPath)
+  } catch (e) {
+    fail(e)
+  }
+}
+
 async function ensureJava() {
   busy.value = true
   progressText.value = t('java.preparing')
@@ -872,76 +877,6 @@ async function ensureJava() {
   } finally {
     busy.value = false
     progressText.value = ''
-  }
-}
-
-/* ---------------- 更新 ---------------- */
-async function openUpdateFolder() {
-  try {
-    await api()?.openUpdateFolder?.()
-  } catch (e) {
-    fail(e)
-  }
-}
-async function saveFeed() {
-  try {
-    store.settings.updateFeedUrl = feedUrl.value
-    await persistSettings({ updateFeedUrl: feedUrl.value })
-    ok(t('update.saved'))
-  } catch (e) {
-    fail(e)
-  }
-}
-async function saveAutoCheck() {
-  try {
-    store.settings.autoCheckUpdate = autoCheckUpdate.value
-    await persistSettings({ autoCheckUpdate: autoCheckUpdate.value })
-  } catch (e) {
-    fail(e)
-  }
-}
-async function checkUpdate() {
-  busy.value = true
-  try {
-    updateResult.value = await api()?.checkUpdate?.()
-  } catch (e) {
-    fail(e)
-  } finally {
-    busy.value = false
-  }
-}
-async function downloadUpdate() {
-  const r = updateResult.value
-  if (!r || !r.hasUpdate) return
-  busy.value = true
-  progressText.value = t('update.downloading')
-  try {
-    const res = await api()?.downloadUpdate?.({ url: r.url, sha1: r.sha1, size: r.size, version: r.latest })
-    if (res && res.success === false) fail(res.error)
-    else {
-      updateFile.value = res?.file || ''
-      ok(t('toolbox.success'))
-    }
-  } catch (e) {
-    fail(e)
-  } finally {
-    busy.value = false
-    progressText.value = ''
-  }
-}
-async function installUpdate() {
-  if (!updateFile.value) return
-  try {
-    const res = await api()?.installUpdate?.(updateFile.value)
-    if (res && res.success === false) {
-      fail(res.error || t('update.installFailed'))
-      return
-    }
-    ok(t('update.installed'))
-    // 关闭窗口，由替换脚本完成覆盖并自动重启
-    setTimeout(() => api()?.closeWindow?.(), 800)
-  } catch (e) {
-    fail(e)
   }
 }
 
@@ -1028,7 +963,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid var(--border);
   background: var(--surface);
   cursor: pointer;
@@ -1041,13 +976,31 @@ onUnmounted(() => {
 .inst-meta { font-size: 11px; margin-top: 3px; word-break: break-all; }
 .inst-actions { display: flex; gap: 6px; flex: 0 0 auto; }
 
+/* ---------- 游戏目录 ---------- */
+.dir-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.dir-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.dir-card.active { border-color: var(--accent); }
+.dir-card-main { flex: 1; min-width: 0; }
+.dir-card-name { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.dir-card-path { font-size: 11.5px; margin-top: 4px; }
+.dir-card-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+.tb-table tr.picked td { background: var(--accent-soft); }
+
 .crash-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -1075,7 +1028,7 @@ onUnmounted(() => {
 .diag { margin-top: 4px; }
 .diag-item {
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--warn-soft);
   border: 1px solid var(--warn-line);
   margin-top: 8px;
@@ -1090,7 +1043,7 @@ onUnmounted(() => {
   max-height: 320px;
   overflow: auto;
   background: var(--surface-alt);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 12px;
   font-size: 11px;
   line-height: 1.5;

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 「更多」页面专用文案
  */
 export const zh = {
@@ -13,6 +13,7 @@ export const zh = {
   'more.partner.desc': '提供原版 MC 和模组及其他内容的下载',
   'more.test': '测试',
   'more.chat': '私人聊天',
+  'more.launcherUpdate': '启动器更新',
   'more.chatDesc': '点对点私聊，消息不经过第三方服务器',
   'more.changelog': '更新日志',
   'more.latest': '最新',
@@ -31,6 +32,7 @@ export const en = {
   'more.partner.desc': 'Provides downloads for vanilla Minecraft, mods and more',
   'more.test': 'Test',
   'more.chat': 'Private chat',
+  'more.launcherUpdate': 'Launcher update',
   'more.chatDesc': 'Peer-to-peer chat; messages never touch a third-party server',
   'more.changelog': 'Changelog',
   'more.latest': 'Latest',

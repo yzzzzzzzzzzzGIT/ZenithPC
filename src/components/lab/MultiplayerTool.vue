@@ -569,13 +569,13 @@ async function useQuickJoin() {
 /* ---------- 通用卡片 / 分组 ---------- */
 .mp-card {
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 10px;
+  border-radius: 14px;
   background: rgba(var(--surface-alt-rgb), 0.5);
   padding: 10px;
 }
 .mp-group {
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 10px;
+  border-radius: 14px;
   background: rgba(var(--surface-alt-rgb), 0.5);
   padding: 10px;
   display: flex;
@@ -713,7 +713,7 @@ async function useQuickJoin() {
 .mp-input {
   background: rgba(var(--surface-alt-rgb), 0.7);
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   color: var(--text);
   padding: 7px 10px;
   outline: none;
@@ -732,7 +732,7 @@ async function useQuickJoin() {
 .mp-btn {
   background: rgba(var(--surface-alt-rgb), 0.7);
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 8px;
+  border-radius: 12px;
   color: var(--text);
   padding: 7px 12px;
   cursor: pointer;
@@ -787,7 +787,7 @@ async function useQuickJoin() {
   flex: 1;
   min-width: 0;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: rgba(var(--surface-alt-rgb), 0.7);
   border: 1px solid rgba(var(--border-rgb), 0.8);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -858,14 +858,14 @@ async function useQuickJoin() {
   align-items: center;
   gap: 8px;
   padding: 5px 8px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: rgba(var(--surface-alt-rgb), 0.5);
 }
 .mp-avatar {
   width: 22px;
   height: 22px;
   flex: none;
-  border-radius: 6px;
+  border-radius: 9px;
   background: var(--accent-soft);
   color: var(--text);
   display: flex;
@@ -896,7 +896,7 @@ async function useQuickJoin() {
   max-height: 140px;
   overflow: auto;
   padding: 8px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: rgba(var(--surface-rgb), 0.6);
   border: 1px solid rgba(var(--border-rgb), 0.6);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -944,7 +944,7 @@ async function useQuickJoin() {
 .mp-lan-code {
   display: block;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: rgba(var(--surface-alt-rgb), 0.7);
   border: 1px solid rgba(var(--border-rgb), 0.8);
   font-size: 13px;

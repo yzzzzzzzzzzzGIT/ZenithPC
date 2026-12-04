@@ -9,7 +9,7 @@
         <div class="line"></div>
       </div>
 
-      <button class="test-entry" type="button" @click="emit('navigate', 'chat')">
+      <button class="test-entry" type="button" @click="emit('navigate', 'chat')" style="margin-bottom:4px">
         <span class="entry-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4.5 6.2A2.2 2.2 0 0 1 6.7 4h10.6a2.2 2.2 0 0 1 2.2 2.2v7.4a2.2 2.2 0 0 1-2.2 2.2H10l-4.2 3.6v-3.6h-.1a1.2 1.2 0 0 1-1.2-1.2Z" />
@@ -25,6 +25,62 @@
           </svg>
         </span>
       </button>
+
+      <!-- ================= 启动器更新（由工具箱移入） ================= -->
+      <div class="group-head">
+        <div class="title-md">{{ tt('more.launcherUpdate') }}</div>
+        <div class="line"></div>
+      </div>
+
+      <div class="update-card">
+        <div class="about-row" style="border:none;background:none;padding:0 0 8px">
+          <span class="muted">{{ t('update.current') }}</span>
+          <span class="about-val">{{ appVersion || '—' }}</span>
+        </div>
+
+        <div class="muted label">{{ t('update.feedUrl') }}</div>
+        <div class="update-row">
+          <input
+            v-model="feedUrl"
+            class="textbox"
+            placeholder="owner/repo 或 https://.../latest.json"
+            data-ime="off"
+            @change="saveFeed"
+          />
+          <button class="btn ghost tiny" @click="openUpdateFolder">{{ t('toolbox.openFolder') }}</button>
+        </div>
+        <div class="muted hint">{{ t('update.feedHint') }}</div>
+
+        <label class="checkbox" style="margin-top:10px">
+          <input v-model="autoCheckUpdate" type="checkbox" @change="saveAutoCheck" />
+          <span class="box">
+            <svg width="13" height="11" viewBox="0 0 14 12" fill="none">
+              <path d="M2 6 L6 10 L12 2" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          {{ t('update.autoCheck') }}
+        </label>
+
+        <div class="update-row" style="margin-top:12px">
+          <button class="btn accent" :disabled="busy" @click="checkUpdate">
+            {{ busy ? t('update.checking') : t('update.check') }}
+          </button>
+          <button class="btn" :disabled="busy || !updateInfo || !updateInfo.hasUpdate" @click="downloadUpdate">
+            {{ t('update.download') }}
+          </button>
+          <button class="btn" :disabled="busy || !updateFile" @click="installUpdate">{{ t('update.install') }}</button>
+        </div>
+
+        <div v-if="updateInfo" class="notice" :class="{ accent: updateInfo.hasUpdate }" style="margin-top:12px">
+          <span class="dot"></span>
+          <span v-if="!updateInfo.configured">{{ t('update.notConfigured') }}</span>
+          <span v-else-if="!updateInfo.success">{{ updateInfo.error }}</span>
+          <span v-else-if="updateInfo.hasUpdate">{{ t('update.available', { v: updateInfo.latest }) }}</span>
+          <span v-else>{{ t('update.upToDate') }}</span>
+        </div>
+        <div v-if="updateInfo && updateInfo.notes" class="pre-wrap muted notes">{{ updateInfo.notes }}</div>
+        <div v-if="progressText" class="muted hint">{{ progressText }}</div>
+      </div>
 
       <!-- 关于信息 -->
       <div class="group-head">
@@ -109,13 +165,100 @@
  *
  * 原先位于左侧栏底部的版本/作者信息，现移入此页，保持侧栏整洁。
  */
+import { ref, onMounted, onActivated } from 'vue'
 import { t, locale } from '../i18n.js'
+import { store, persistSettings } from '../store/index.js'
 import { zh, en } from '../locales/more.js'
 import { CHANGELOG } from '../data/changelog.js'
 import { APP_VERSION } from '../version.js'
 
 // 子页面入口：由 App.vue 的 goPanel 处理跳转
 const emit = defineEmits(['navigate'])
+
+/* ================= 启动器更新（从工具箱移入「更多」） ================= */
+const api = () => (typeof window !== 'undefined' ? window.electronAPI : null)
+const busy = ref(false)
+const appVersion = ref(APP_VERSION || '')
+const feedUrl = ref(store.settings.updateFeedUrl || '')
+const autoCheckUpdate = ref(store.settings.autoCheckUpdate !== false)
+const updateInfo = ref(null)
+const updateFile = ref('')
+const progressText = ref('')
+
+async function refreshVersion() {
+  try {
+    // package.json 的 version 必须保持合法 semver（1.1.0），实际发布号
+    // （1.1.0.2）在 build.buildVersion 里，所以这里优先用 APP_VERSION，
+    // 保证界面显示的版本号和发布包一致。
+    const fromNative = await api()?.getAppVersion?.()
+    appVersion.value = APP_VERSION || fromNative || ''
+  } catch {
+    /* 忽略 */
+  }
+}
+
+async function saveFeed() {
+  const url = String(feedUrl.value || '').trim()
+  store.settings.updateFeedUrl = url
+  await persistSettings({ updateFeedUrl: url })
+}
+async function saveAutoCheck() {
+  store.settings.autoCheckUpdate = autoCheckUpdate.value
+  await persistSettings({ autoCheckUpdate: autoCheckUpdate.value })
+}
+async function checkUpdate() {
+  busy.value = true
+  try {
+    updateInfo.value = await api()?.checkUpdate?.()
+  } catch (e) {
+    updateInfo.value = { success: false, error: e?.message || String(e) }
+  } finally {
+    busy.value = false
+  }
+}
+async function downloadUpdate() {
+  const r = updateInfo.value
+  if (!r || !r.hasUpdate) return
+  busy.value = true
+  progressText.value = t('update.downloading')
+  try {
+    const res = await api()?.downloadUpdate?.({ url: r.url, sha1: r.sha1, size: r.size, version: r.latest })
+    if (res && res.success === false) progressText.value = res.error || ''
+    else updateFile.value = res?.file || ''
+  } catch (e) {
+    progressText.value = e?.message || String(e)
+  } finally {
+    busy.value = false
+  }
+}
+async function installUpdate() {
+  if (!updateFile.value) return
+  try {
+    const res = await api()?.installUpdate?.(updateFile.value)
+    if (res && res.success === false) {
+      progressText.value = res.error || t('update.installFailed')
+      return
+    }
+    // 关闭窗口，由替换脚本完成覆盖并自动重启
+    setTimeout(() => api()?.closeWindow?.(), 800)
+  } catch (e) {
+    progressText.value = e?.message || String(e)
+  }
+}
+async function openUpdateFolder() {
+  try {
+    await api()?.openUpdateFolder?.()
+  } catch { /* 忽略 */ }
+}
+async function refreshUpdateState() {
+  await refreshVersion()
+  if (store.settings.updateFeedUrl && store.settings.autoCheckUpdate !== false) {
+    try {
+      const res = await api()?.checkUpdate?.()
+      if (res?.success && res.hasUpdate) updateInfo.value = res
+    } catch { /* 静默 */ }
+  }
+}
 
 /** 按当前语言取某一版本的更新条目 */
 function entryItems(entry) {
@@ -139,6 +282,9 @@ const THANKS = [
   '୧⍢⃝୨',
   '114514'
 ]
+
+onMounted(refreshUpdateState)
+onActivated(refreshUpdateState)
 </script>
 
 <style scoped>
@@ -174,7 +320,7 @@ const THANKS = [
   justify-content: space-between;
   padding: 12px 16px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 10px;
+  border-radius: 14px;
   background: rgba(var(--surface-alt-rgb), 0.5);
 }
 .about-val {
@@ -191,7 +337,7 @@ const THANKS = [
 .log-entry {
   padding: 14px 16px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 12px;
+  border-radius: 16px;
   background: rgba(var(--surface-alt-rgb), 0.45);
 }
 .log-head {
@@ -209,7 +355,7 @@ const THANKS = [
   font-size: 10.5px;
   font-weight: 600;
   color: var(--accent);
-  border-radius: 6px;
+  border-radius: 9px;
   background: rgba(var(--accent-rgb, 96, 140, 255), 0.14);
   border: 1px solid rgba(var(--accent-rgb, 96, 140, 255), 0.3);
 }
@@ -245,7 +391,7 @@ const THANKS = [
   cursor: pointer;
   overflow: hidden;
   border: 1px solid rgba(var(--border-rgb), 0.85);
-  border-radius: 14px;
+  border-radius: 18px;
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 58%),
     rgba(var(--surface-alt-rgb), 0.5);
@@ -288,7 +434,7 @@ const THANKS = [
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: 16px;
   color: var(--accent);
   background: rgba(var(--accent-rgb, 96, 140, 255), 0.12);
   border: 1px solid rgba(var(--accent-rgb, 96, 140, 255), 0.25);
@@ -361,6 +507,22 @@ const THANKS = [
   }
 }
 
+/* ---------- 启动器更新卡片 ---------- */
+.update-card {
+  display: flex;
+  flex-direction: column;
+  max-width: 620px;
+  padding: 14px 16px;
+  border: 1px solid rgba(var(--border-rgb), 0.8);
+  border-radius: 16px;
+  background: rgba(var(--surface-alt-rgb), 0.45);
+}
+.update-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.update-row .textbox { flex: 1; min-width: 140px; }
+.update-card .label { margin: 4px 0 6px; font-size: 12px; }
+.update-card .hint { font-size: 11px; opacity: .78; }
+.update-card .notes { margin-top: 10px; font-size: 12px; line-height: 1.7; opacity: .85; }
+
 /* ---------- 致谢 ---------- */
 .thanks-text {
   display: flex;
@@ -381,7 +543,7 @@ const THANKS = [
   align-self: flex-start;
   padding: 6px 12px;
   font-size: 12.5px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid rgba(240, 120, 175, 0.32);
   background: linear-gradient(135deg, rgba(240, 120, 175, 0.14), rgba(230, 160, 80, 0.12));
 }
@@ -407,7 +569,7 @@ const THANKS = [
   max-width: 620px;
   padding: 12px 14px;
   border: 1px solid rgba(var(--border-rgb), 0.8);
-  border-radius: 12px;
+  border-radius: 16px;
   background: rgba(var(--surface-alt-rgb), 0.45);
   transition: transform 0.24s cubic-bezier(0.22, 0.8, 0.26, 1), border-color 0.24s ease, box-shadow 0.24s ease;
 }
@@ -422,7 +584,7 @@ const THANKS = [
   flex: none;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: 16px;
   color: #eafff7;
   background: linear-gradient(145deg, #3ec6a0, #3d8ee8);
   box-shadow:

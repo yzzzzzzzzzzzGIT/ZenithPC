@@ -100,7 +100,7 @@ onUnmounted(() => {
   padding: 20px 22px 16px;
   overflow: hidden;
   color: #eef2ff;
-  border-radius: 18px;
+  border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: linear-gradient(160deg, rgba(42, 50, 70, 0.97), rgba(21, 27, 41, 0.98));
   box-shadow:
@@ -134,7 +134,7 @@ onUnmounted(() => {
   font-weight: 700;
   letter-spacing: 0.3px;
   color: #cfe0ff;
-  border-radius: 8px;
+  border-radius: 12px;
   background: rgba(96, 150, 255, 0.16);
   border: 1px solid rgba(96, 150, 255, 0.32);
 }
@@ -161,7 +161,7 @@ onUnmounted(() => {
   height: 26px;
   color: rgba(238, 242, 255, 0.6);
   border: none;
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
   cursor: pointer;
   transition: background-color 0.18s ease, color 0.18s ease;

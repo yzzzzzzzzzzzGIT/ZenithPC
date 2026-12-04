@@ -2,6 +2,12 @@ import path from 'path'
 import fs from 'fs/promises'
 import fsSync from 'fs'
 
+/** 内置 CurseForge API Key（用户可在设置里覆盖） */
+export const DEFAULT_CF_KEY = '$2a$10$IE5tELev7AvvQ344JVuW.uCAfJAimuhuEjrQV36KBpmCrdl295S.m'
+
+/** 内置微软登录 client id（自建 Azure 应用） */
+export const DEFAULT_MS_CLIENT_ID = 'b26fdc83-5f17-42f4-aab6-83c5018ceb7e'
+
 /**
  * 启动器持久化设置（zenithpc.json）
  * 路径以启动器目录为基准存储为相对路径（minecraftRoot 例外，见 save()）
@@ -38,6 +44,9 @@ export class LauncherSettings {
 
   /** 下载线程数（分片并发），默认 16 */
   downloadThreads = 16
+
+  /** 右下角下载坞渲染路径：portal（独立层）/ inline（窗口内） */
+  dockRenderPath = 'portal'
 
   // 界面语言（默认中文）
   language = 'zh-CN'
@@ -82,6 +91,23 @@ export class LauncherSettings {
   updateFeedUrl = ''
   /** 启动时自动检查更新 */
   autoCheckUpdate = true
+
+  /**
+   * CurseForge API Key（内置一份可用的，用户可在设置里覆盖）。
+   * 为空时主进程会退回免密钥镜像（速度与稳定性都差一些）。
+   */
+  curseforgeApiKey = DEFAULT_CF_KEY
+
+  /** 多账户认证体系：账户列表（含离线账户） */
+  accounts = []
+
+  /**
+   * 游戏目录列表：主用 + 备用 + 用户自建。
+   *  - primary 默认是启动器目录下的 .minecraft
+   *  - secondary 默认是 %APPDATA%\.minecraft
+   * 存储结构：[{ id, name, path, role: 'primary'|'secondary'|'custom' }]
+   */
+  gameDirs = []
 
   /** 插件市场索引地址（留空则使用内置 plugins-index.json） */
   pluginMarketIndexUrl = ''
@@ -154,6 +180,7 @@ export class LauncherSettings {
         extraJvmArgs: Array.isArray(this.extraJvmArgs) ? this.extraJvmArgs : [],
         memoryOptimizeOnLaunch: !!this.memoryOptimizeOnLaunch,
         downloadThreads: Number(this.downloadThreads) || 16,
+        dockRenderPath: this.dockRenderPath === 'inline' ? 'inline' : 'portal',
 
         accountName: this.accountName,
         accountUuid: this.accountUuid,
@@ -173,6 +200,7 @@ export class LauncherSettings {
         // 多账户认证体系：账户列表（缺失会导致重启后账户全部消失）
         accounts: Array.isArray(this.accounts) ? this.accounts : [],
         curseforgeApiKey: this.curseforgeApiKey || '',
+        gameDirs: Array.isArray(this.gameDirs) ? this.gameDirs : [],
 
         offlineSkinPath: this._toStorablePath(this.offlineSkinPath),
         offlineSkinModel: this.offlineSkinModel,
@@ -270,14 +298,19 @@ export class LauncherSettings {
     if (!Array.isArray(this.extraJvmArgs)) this.extraJvmArgs = []
     this.memoryOptimizeOnLaunch = !!this.memoryOptimizeOnLaunch
     this.downloadThreads = Math.max(1, Math.min(64, Number(this.downloadThreads) || 16))
+    this.dockRenderPath = this.dockRenderPath === 'inline' ? 'inline' : 'portal'
     if (this.microsoftAccount === undefined) this.microsoftAccount = null
     if (this.littleSkinAccount === undefined) this.littleSkinAccount = null
     if (!Array.isArray(this.skinLibrary)) this.skinLibrary = []
 
-    // CurseForge API Key（为空时主进程自动使用免密钥镜像）
-    if (typeof this.curseforgeApiKey !== 'string') this.curseforgeApiKey = ''
+    // CurseForge API Key（内置一份，留空时主进程退回免密钥镜像）
+    if (typeof this.curseforgeApiKey !== 'string' || !this.curseforgeApiKey.trim()) {
+      this.curseforgeApiKey = DEFAULT_CF_KEY
+    }
     // 多账户认证体系：账户列表
     if (!Array.isArray(this.accounts)) this.accounts = []
+    // 游戏目录：主用（启动器目录 .minecraft）+ 备用（%APPDATA%\.minecraft）+ 用户自建
+    this.gameDirs = this._normalizeGameDirs(this.gameDirs)
     this.proxyEnabled = this.proxyEnabled === true
     if (typeof this.proxyUrl !== 'string') this.proxyUrl = ''
     this.proxyAutoDetect = this.proxyAutoDetect !== false
@@ -308,6 +341,53 @@ export class LauncherSettings {
     } catch {
       return false
     }
+  }
+
+  /** 备用游戏目录：%APPDATA%\.minecraft（官方启动器目录） */
+  get defaultSecondaryRoot() {
+    const appdata =
+      process.env.APPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Roaming')
+    return path.join(appdata || this.basePath, '.minecraft')
+  }
+
+  /** 主用游戏目录：启动器目录下的 .minecraft */
+  get defaultPrimaryRoot() {
+    return path.join(this.basePath, '.minecraft')
+  }
+
+  /**
+   * 规范化游戏目录列表：
+   *  - 永远保证有 primary / secondary 两条（缺了就补默认值）
+   *  - custom 条目去掉空路径与重复项
+   *  - 全部转成绝对路径
+   */
+  _normalizeGameDirs(list) {
+    const primary = this.defaultPrimaryRoot
+    const secondary = this.defaultSecondaryRoot
+    const out = []
+    const seen = new Set()
+    const push = (item, fallback) => {
+      const raw = String(item?.path || '').trim()
+      const abs = raw ? (path.isAbsolute(raw) ? raw : path.resolve(this.basePath, raw)) : fallback.path
+      const key = abs.toLowerCase()
+      if (!abs || seen.has(key)) return
+      seen.add(key)
+      out.push({
+        id: String(item?.id || fallback.id),
+        name: String(item?.name || fallback.name),
+        path: abs,
+        role: fallback.role
+      })
+    }
+
+    const incoming = Array.isArray(list) ? list : []
+    const find = (role) => incoming.find((x) => x && x.role === role)
+    const customs = incoming.filter((x) => x && x.role === 'custom')
+
+    push(find('primary'), { id: 'primary', name: '主用目录', path: primary, role: 'primary' })
+    push(find('secondary'), { id: 'secondary', name: '备用目录', path: secondary, role: 'secondary' })
+    for (const item of customs) push(item, { id: item?.id || '', name: item?.name || '自定义目录', role: 'custom' })
+    return out
   }
 
   _fileExists(file) {

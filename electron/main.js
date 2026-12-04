@@ -127,20 +127,72 @@ function revealMainWindow() {
   }, wait)
 }
 
-/* ---------------- 主窗口（对应原版无边框窗口 1060x720） ---------------- */
+/* ---------------- 圆角窗口形状 ----------------
+ * Windows 的 DWM 只给无边框窗口一个固定约 8px 的圆角，
+ * 应用里想要更大的圆角时，
+ * CSS 画的大圆角会被系统的小圆角切出一个明显的「台阶」。
+ * 这里改用 setShape 逐行描述一个圆角矩形，让窗口形状与 CSS 圆角完全一致，
+ * 同时保证窗口外的像素真的不绘制（圆角处是透明的，不是被裁掉的色块）。 */
+const WINDOW_SHAPE_RADIUS = 13
+
+function buildRoundedShape(width, height, radius) {
+  const r = Math.max(0, Math.min(radius, Math.floor(Math.min(width, height) / 2)))
+  if (!r) return []
+  const rects = []
+  for (let y = 0; y < height; y++) {
+    let inset = 0
+    if (y < r) {
+      const dy = y + 0.5 - r
+      inset = r - Math.sqrt(Math.max(0, r * r - dy * dy))
+    } else if (y > height - r - 1) {
+      const dy = y + 0.5 - (height - r)
+      inset = r - Math.sqrt(Math.max(0, r * r - dy * dy))
+    }
+    const x0 = Math.round(inset)
+    rects.push({ x: x0, y, width: Math.max(1, width - x0 * 2), height: 1 })
+  }
+  return rects
+}
+
+/** 让原生窗口形状跟随 CSS 圆角；最大化时恢复矩形，避免被裁掉边。 */
+function syncWindowShape() {
+  const w = mainWindow
+  if (!w || w.isDestroyed()) return
+  try {
+    if (w.isMaximized() || w.isFullScreen()) {
+      w.setShape([])
+      return
+    }
+    const [width, height] = w.getSize()
+    w.setShape(buildRoundedShape(width, height, WINDOW_SHAPE_RADIUS))
+  } catch {
+    /* 某些平台 / 旧版本不支持 setShape，退化为系统圆角 */
+  }
+}
+
+/* 拖动缩放的每一帧都重算形状太浪费：等尺寸稳定再画一次 */
+let shapeTimer = 0
+function scheduleWindowShape() {
+  clearTimeout(shapeTimer)
+  shapeTimer = setTimeout(syncWindowShape, 80)
+}
+
+/* ---------------- 主窗口（对应原版无边框窗口 1280x840） ---------------- */
 function createMainWindow() {
   mainWindow = new BrowserWindow({
-    width: 1060,
-    height: 720,
-    minWidth: 880,
-    minHeight: 560,
+    width: 1280,
+    height: 840,
+    minWidth: 1020,
+    minHeight: 620,
     frame: false,
     // Windows 11 亚克力（桌面模糊）需要非透明窗口 + 完全透明底色，
     // transparent:true 时 DWM 会忽略背景材质，导致只能透桌面却不模糊。
     transparent: false,
     backgroundColor: '#00000000',
     backgroundMaterial: 'acrylic',
-    roundedCorners: true,
+    // 系统圆角固定约 8px，与应用里更大的 Apple 风格圆角对不上（会切出「台阶」）。
+    // 关掉系统圆角，改由 setShape（见 syncWindowShape）画出与 CSS 完全一致的圆角。
+    roundedCorners: false,
     show: false,
     icon: path.join(__dirname, '../Assets/logo.ico'),
     webPreferences: {
@@ -173,7 +225,20 @@ function createMainWindow() {
   mainWindow.on('maximize', notifyMaximize)
   mainWindow.on('unmaximize', notifyMaximize)
 
+  // 窗口形状（圆角）随尺寸变化重算：缩放 / 最大化 / 还原都要跟上
+  mainWindow.on('resize', scheduleWindowShape)
+  mainWindow.on('maximize', syncWindowShape)
+  mainWindow.on('unmaximize', scheduleWindowShape)
+  mainWindow.on('enter-full-screen', syncWindowShape)
+  mainWindow.on('leave-full-screen', syncWindowShape)
+  mainWindow.once('ready-to-show', () => {
+    // 首帧先给一次，之后尺寸稳定再补一次，避免初始圆角被系统 8px 裁切
+    syncWindowShape()
+    setTimeout(syncWindowShape, 120)
+  })
+
   mainWindow.on('closed', () => {
+    clearTimeout(shapeTimer)
     mainWindow = null
   })
 
