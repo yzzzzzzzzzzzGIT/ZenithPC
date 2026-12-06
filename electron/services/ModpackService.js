@@ -149,7 +149,9 @@ export class ModpackService {
   static async importZip(zipPath, opts = {}) {
     const { instanceId = '', includeOptional = false, onProgress = () => {} } = opts
     const info = await this.inspect(zipPath)
-    const targetDir = instanceId ? GamePaths.GameDirFor(instanceId) : GamePaths.MinecraftRoot
+    // 未指定实例时落到当前激活目录的游戏根（调用方一般会传入选中实例）
+    const targetId = String(instanceId || '').trim()
+    const targetDir = targetId ? GamePaths.GameDirFor(targetId) : GamePaths.MinecraftRoot
     await fs.mkdir(targetDir, { recursive: true })
 
     const installed = []

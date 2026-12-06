@@ -77,7 +77,9 @@ export class VersionInstaller {
 
   static nativesClassifier() {
     const arch = process.arch === 'arm64' ? 'arm64' : '64'
-    return `natives-windows${arch === '64' ? '-${arch}' : ''}`
+    // 形如 natives-windows / natives-windows-64 / natives-windows-arm64
+    // 之前 arm64 会拼成 natives-windows（漏了后缀），ARM64 上找不到原生库。
+    return `natives-windows${arch === '64' ? '-64' : '-arm64'}`
   }
 
   /* ================= 版本 JSON 合并 ================= */

@@ -236,7 +236,7 @@
             <label class="field">
               <span class="muted">{{ t('modpack.target') }}</span>
               <select v-model="modpackTarget" class="textbox">
-                <option value="">（默认 .minecraft）</option>
+                <option value="">（默认：当前选中实例）</option>
                 <option v-for="ins in instances" :key="ins.id" :value="ins.id">{{ ins.name }}</option>
               </select>
             </label>
@@ -804,7 +804,7 @@ async function quickJoin(s) {
 /* ---------------- 整合包 ---------------- */
 async function pickModpack() {
   try {
-    const files = await api()?.openFilePicker?.([{ name: 'Modpack', extensions: ['zip'] }])
+    const files = await api()?.openFilePicker?.([{ name: 'Modpack', extensions: ['zip', 'mrpack'] }])
     if (!files || !files.length) return
     modpackPath.value = files[0]
     busy.value = true

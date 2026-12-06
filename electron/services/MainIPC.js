@@ -54,6 +54,12 @@ export class MainIPC {
     }
     this.downloadManager = (await import('./DownloadManager.js')).default.getInstance()
 
+    // 启动时静默续期微软令牌：accessToken 约 24 小时过期，
+    // 不续期第二天启动就是"无效会话"。
+    // 注意：不在这里 await——续期要几十秒，阻塞 init 会让 setupHandlers 迟迟
+    // 没注册，渲染层先发请求就会拿到 "No handler registered"。
+    // 实际触发点放在 setupHandlers 末尾（见文件末尾的 deferred 调用）。
+
     // 下载任务变化时推送到渲染进程（右下角下载坞）
     this.downloadManager.setOnChange((tasks) => {
       const win = this._window()
@@ -176,15 +182,34 @@ export class MainIPC {
    * 若该父版本本身不是加载器（即没有向下继承别的版本），则为它补上依赖标记。
    * 用于修复历史数据：安装 Forge 时自动补的原版会被一并列出。
    */
+  /**
+   * 扫描 versions/ 下所有版本，找出「被其它版本 inheritsFrom 引用」的父版本，
+   * 若该父版本本身不是加载器（即没有向下继承别的版本），则为它补上依赖标记。
+   * 用于修复历史数据：安装 Forge 时自动补的原版会被一并列出。
+   *
+   * 多游戏目录：逐个目录都扫一遍。只扫当前激活目录的话，
+   * 备用目录里的原版父版本不会被标记，仍然会在列表里重复显示。
+   */
   static async _markDependencyParents() {
     const fs = await import('fs/promises')
     const path = await import('path')
     const { DEP_FLAG } = await import('./GamePaths.js')
-    const root = GamePaths.VersionsRoot
 
+    for (const root of GamePaths.GameDirs) {
+      try {
+        await MainIPC._markDependencyInRoot(path.join(root.path || '', 'versions'), fs, path, DEP_FLAG)
+      } catch {
+        /* 单个目录失败不影响其它目录 */
+      }
+    }
+  }
+
+  /** 在单个 versions 目录内补依赖标记 */
+  static async _markDependencyInRoot(versionsRoot, fs, path, DEP_FLAG) {
+    if (!versionsRoot) return
     let dirs = []
     try {
-      dirs = (await fs.readdir(root, { withFileTypes: true }))
+      dirs = (await fs.readdir(versionsRoot, { withFileTypes: true }))
         .filter((d) => d.isDirectory())
         .map((d) => d.name)
     } catch {
@@ -196,7 +221,7 @@ export class MainIPC {
     const parents = new Set()
     for (const id of dirs) {
       try {
-        const raw = await fs.readFile(GamePaths.VersionJsonPath(id), 'utf-8')
+        const raw = await fs.readFile(path.join(versionsRoot, id, `${id}.json`), 'utf-8')
         const data = JSON.parse(raw)
         jsonOf[id] = data
         if (data.inheritsFrom) parents.add(data.inheritsFrom)
@@ -209,7 +234,7 @@ export class MainIPC {
       if (!jsonOf[pid]) continue
       // 父版本自身若也在继承别的版本（说明它本身是加载器），则不标记
       if (jsonOf[pid].inheritsFrom) continue
-      const flag = path.join(GamePaths.VersionDir(pid), DEP_FLAG)
+      const flag = path.join(versionsRoot, pid, DEP_FLAG)
       try {
         await fs.access(flag)
       } catch {
@@ -221,6 +246,115 @@ export class MainIPC {
   /** 由 main.js 在主窗口创建后注入 */
   static setMainWindow(win) {
     this.mainWindow = win
+  }
+
+  /**
+   * 读取某个实例（版本）的真实元信息：游戏版本 + 加载器。
+   * 依次尝试：版本 JSON -> 实例元数据 -> 按 id 命名规则猜。
+   * @param {string} id 版本 / 实例 id
+   * @returns {Promise<{versionId:string,gameVersion:string,loader:string,loaderVersion:string}>}
+   */
+  static async _versionMetaOf(id) {
+    const vid = String(id || '').trim()
+    if (!vid) return { versionId: '', gameVersion: '', loader: '', loaderVersion: '' }
+
+    // 1) 优先：解析版本 JSON
+    try {
+      const { VersionInstaller } = await import('./VersionInstaller.js')
+      const installer = new VersionInstaller()
+      const vjson = await installer.resolveVersionJson(vid)
+      const loader = detectLoaderFromJson(vjson, vid)
+      return {
+        versionId: vid,
+        gameVersion: String(vjson?.inheritsFrom || vid || ''),
+        loader: loader.name,
+        loaderVersion: loader.version
+      }
+    } catch {
+      /* 继续回退 */
+    }
+
+    // 2) 回退：实例元数据里可能记录了 gameVersion / loader
+    try {
+      const { InstanceService } = await import('./InstanceService.js')
+      const meta = await InstanceService.info(vid)
+      if (meta && (meta.gameVersion || meta.loader)) {
+        return {
+          versionId: vid,
+          gameVersion: String(meta.gameVersion || ''),
+          loader: String(meta.loader || 'vanilla'),
+          loaderVersion: String(meta.loaderVersion || '')
+        }
+      }
+    } catch {
+      /* 继续回退 */
+    }
+
+    // 3) 回退：按 id 命名规则解析（与前端 parseInstanceMetaLegacy 一致）
+    const guess = (() => {
+      const s = vid
+      let m = s.match(/^fabric-loader-[\d.]+-(.+)$/i)
+      if (m) return { gameVersion: m[1], loader: 'fabric' }
+      m = s.match(/^quilt-loader-[\d.]+-(.+)$/i)
+      if (m) return { gameVersion: m[1], loader: 'quilt' }
+      m = s.match(/^(.+?)-forge-[\d.]+$/i)
+      if (m) return { gameVersion: m[1], loader: 'forge' }
+      m = s.match(/^(.+?)-Optifine_/i)
+      if (m) return { gameVersion: m[1], loader: 'optifine' }
+      if (/^neoforge-[\d.]+$/i.test(s)) return { gameVersion: '', loader: 'neoforge' }
+      if (/^\d+\.\d+/.test(s)) return { gameVersion: s, loader: 'vanilla' }
+      return { gameVersion: '', loader: 'vanilla' }
+    })()
+
+    return {
+      versionId: vid,
+      gameVersion: guess.gameVersion,
+      loader: guess.loader,
+      loaderVersion: ''
+    }
+  }
+
+  /**
+   * 启动时静默续期微软账户令牌。
+   * 只有当前账户是微软账户且存了 refresh_token 才动手；
+   * 任何失败（断网 / 令牌被吊销）都静默返回，等用户手动操作。
+   */
+  static async _refreshMicrosoftQuietly() {
+    const s = this.settings
+    if (!s || s.accountSource !== 'microsoft') return null
+    const current = s.microsoftAccount
+    if (!current?.refreshToken) return null
+    try {
+      const { MicrosoftAuthService } = await import('./MicrosoftAuthService.js')
+      const account = await new MicrosoftAuthService().refreshAccount(
+        current,
+        String(s.microsoftClientId || '').trim()
+      )
+      s.microsoftAccount = account
+      s.accountToken = account.accessToken || s.accountToken
+      s.accountName = account.name || s.accountName
+      s.accountUuid = account.uuid || s.accountUuid
+      s.accountUserType = 'mojang'
+      s.playerName = account.name || s.playerName
+      if (account.skinUrl) s.accountSkinUrl = account.skinUrl
+      if (account.avatarUrl) s.accountAvatarUrl = account.avatarUrl
+      const list = Array.isArray(s.accounts) ? s.accounts.slice() : []
+      let changed = false
+      for (let i = 0; i < list.length; i++) {
+        const a = list[i]
+        if (a?.source !== 'microsoft') continue
+        if ((a.uuid || a.name) !== (current.uuid || current.name)) continue
+        list[i] = { ...a, token: account.accessToken || a.token, name: account.name || a.name }
+        changed = true
+      }
+      if (changed) s.accounts = list
+      await s.save()
+      console.log('[ZenithPC] 微软账户令牌已静默续期')
+      return account
+    } catch (e) {
+      console.warn('[ZenithPC] 微软令牌续期失败：', e?.message || e)
+      return null
+    }
   }
 
   /* ================= 内部工具 ================= */
@@ -367,7 +501,16 @@ export class MainIPC {
         }
         GamePaths.ensureBaseDirectories()
       }
+      // 账户凭据只由主进程维护：渲染层的设置快照里带着旧的 microsoftAccount /
+      // littleSkinAccount，直接写回会把刚续期的 refreshToken 覆盖成旧的，
+      // 或把刚删除的账户"复活"。这里先存档，写回后还原。
+      const keptMicrosoft = this.settings.microsoftAccount
+      const keptLittleSkin = this.settings.littleSkinAccount
       Object.assign(this.settings, settingsData || {})
+      if (settingsData && typeof settingsData === 'object') {
+        if ('microsoftAccount' in settingsData) this.settings.microsoftAccount = keptMicrosoft
+        if ('littleSkinAccount' in settingsData) this.settings.littleSkinAccount = keptLittleSkin
+      }
       // save() 内部已捕获异常并返回布尔值，避免整个 IPC 处理器 reject
       const ok = await this.settings.save()
       // 同步镜像开关：失败不影响保存结果（此前这里的动态 import 若抛错会导致
@@ -648,8 +791,10 @@ export class MainIPC {
       try {
         await fs.rm(GamePaths.VersionDir(id), { recursive: true, force: true })
         // 版本隔离模式下同时清理实例目录，避免残留（必须确认在 instances 下，防止误删整个 .minecraft）
+        // 注意：这里用「该版本所在目录」的 instances，而不是当前激活目录的
+        const root = GamePaths.rootForVersion(id)
         const instanceDir = GamePaths.GameDirFor(id)
-        const instancesRoot = GamePaths.InstancesRoot
+        const instancesRoot = path.join(root.path || GamePaths.MinecraftRoot, 'instances')
         const rel = path.relative(instancesRoot, instanceDir)
         if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) {
           await fs.rm(instanceDir, { recursive: true, force: true })
@@ -1007,7 +1152,10 @@ export class MainIPC {
     })
 
     ipcMain.handle('modpack:import', async (_, payload = {}) => {
-      const { zipPath = '', instanceId = '', includeOptional = false } = payload || {}
+      const { zipPath = '', includeOptional = false } = payload || {}
+      // 没有显式指定目标时默认落到「当前选中的实例」。
+      // 直接落到 .minecraft 根目录的话，开启版本隔离后游戏根本读不到这些模组。
+      const instanceId = String(payload.instanceId || this.settings.selectedVersionId || '').trim()
       if (!zipPath) return { success: false, error: '请选择整合包文件' }
       const label = `导入整合包 ${path.basename(String(zipPath))}`
       let result = null
@@ -1110,63 +1258,7 @@ export class MainIPC {
      * 优先解析版本 JSON；读不到时回退到实例元数据与已安装版本列表。
      */
     ipcMain.handle('versions:instance-meta', async (_, versionId) => {
-      const id = String(versionId || '').trim()
-      if (!id) return { versionId: '', gameVersion: '', loader: '', loaderVersion: '' }
-
-      // 1) 优先：解析版本 JSON
-      try {
-        const { VersionInstaller } = await import('./VersionInstaller.js')
-        const installer = new VersionInstaller()
-        const vjson = await installer.resolveVersionJson(id)
-        const loader = detectLoaderFromJson(vjson, id)
-        return this._plain({
-          versionId: id,
-          gameVersion: String(vjson?.inheritsFrom || id || ''),
-          loader: loader.name,
-          loaderVersion: loader.version
-        })
-      } catch {
-        /* 继续回退 */
-      }
-
-      // 2) 回退：实例元数据里可能记录了 gameVersion / loader
-      try {
-        const { InstanceService } = await import('./InstanceService.js')
-        const meta = await InstanceService.info(id)
-        if (meta && (meta.gameVersion || meta.loader)) {
-          return this._plain({
-            versionId: id,
-            gameVersion: String(meta.gameVersion || ''),
-            loader: String(meta.loader || 'vanilla'),
-            loaderVersion: String(meta.loaderVersion || '')
-          })
-        }
-      } catch {
-        /* 继续回退 */
-      }
-
-      // 3) 回退：按 id 命名规则解析（与前端 parseInstanceMetaLegacy 一致）
-      const guess = (() => {
-        const s = id
-        let m = s.match(/^fabric-loader-[\d.]+-(.+)$/i)
-        if (m) return { gameVersion: m[1], loader: 'fabric' }
-        m = s.match(/^quilt-loader-[\d.]+-(.+)$/i)
-        if (m) return { gameVersion: m[1], loader: 'quilt' }
-        m = s.match(/^(.+?)-forge-[\d.]+$/i)
-        if (m) return { gameVersion: m[1], loader: 'forge' }
-        m = s.match(/^(.+?)-Optifine_/i)
-        if (m) return { gameVersion: m[1], loader: 'optifine' }
-        if (/^neoforge-[\d.]+$/i.test(s)) return { gameVersion: '', loader: 'neoforge' }
-        if (/^\d+\.\d+/.test(s)) return { gameVersion: s, loader: 'vanilla' }
-        return { gameVersion: '', loader: 'vanilla' }
-      })()
-
-      return this._plain({
-        versionId: id,
-        gameVersion: guess.gameVersion,
-        loader: guess.loader,
-        loaderVersion: ''
-      })
+      return this._plain(await this._versionMetaOf(String(versionId || '').trim()))
     })
 
     /* ================= 模组体检（健康检查 + 一键修复） ================= */
@@ -1609,10 +1701,15 @@ export class MainIPC {
       try {
         const res = await ModUpdateService.apply(String(versionId || ''), Array.isArray(updates) ? updates : [], report)
         this.downloadManager.complete(task.id, true, '更新完成')
-        return { success: true, ...res }
+        // 注意：ModUpdateService.apply 返回 { success: [], failed: [] }，
+        // 直接 `{ success: true, ...res }` 会被 res.success 数组覆盖掉，
+        // 接口契约就变成 success 时而是布尔、时而是数组。这里拆成独立字段。
+        const updated = Array.isArray(res?.success) ? res.success : []
+        const failed = Array.isArray(res?.failed) ? res.failed : []
+        return { success: failed.length === 0, updated, failed }
       } catch (e) {
         this.downloadManager.complete(task.id, false, e?.message || '更新失败')
-        return { success: false, error: e?.message || '更新失败' }
+        return { success: false, updated: [], failed: [], error: e?.message || '更新失败' }
       }
     })
 
@@ -1633,12 +1730,26 @@ export class MainIPC {
       const target = String(versionId || '')
       const installed = []
       const failed = []
+
+      // 不传 gameVersion / loader 时，Modrinth 会按"最新版本"挑文件，
+      // 装进 1.20.1 实例里的就是 1.21 甚至 1.22 的模组，直接不兼容。
+      // 这里从版本 JSON 里解析出来带上。
+      let gameVersion = ''
+      let loader = ''
+      try {
+        const meta = await this._versionMetaOf(target)
+        gameVersion = meta.gameVersion || ''
+        loader = meta.loader && meta.loader !== 'vanilla' ? meta.loader : ''
+      } catch { /* 解析失败就按服务端默认走 */ }
+
       for (const modId of (Array.isArray(modIds) ? modIds : [])) {
         try {
           const projectId = await ModDependencyService.findProjectBySlug(modId)
           if (!projectId) { failed.push({ modId, error: '未找到对应项目' }); continue }
           const res = await svc.installWithDependencies({
             projectId,
+            gameVersion,
+            loader,
             targetVersionId: target,
             includeOptional: false
           })
@@ -1881,18 +1992,76 @@ export class MainIPC {
       return false
     })
 
+    /**
+     * 用 refresh_token 换取新的 Minecraft 令牌。
+     * 不传 provider 时按当前账户来源判断。
+     * @returns {Promise<{account: object|null}>}
+     */
     ipcMain.handle('auth:refresh-token', async (_, provider) => {
-      if (provider === 'microsoft' && this.settings.microsoftAccount?.accessToken) {
-        return { account: this.settings.microsoftAccount }
+      const which = String(provider || this.settings.accountSource || '').trim()
+      if (which !== 'microsoft') throw new Error('只有微软账户支持令牌续期')
+
+      const current = this.settings.microsoftAccount
+      if (!current?.refreshToken) throw new Error('该账户缺少 refresh token，需要重新登录')
+
+      const { MicrosoftAuthService } = await import('./MicrosoftAuthService.js')
+      const account = await new MicrosoftAuthService().refreshAccount(
+        current,
+        String(this.settings.microsoftClientId || '').trim()
+      )
+
+      this.settings.microsoftAccount = account
+      // 只在「当前账户就是这个微软账户」时同步在线身份，避免把别的账户覆盖掉
+      const isCurrent =
+        this.settings.accountSource === 'microsoft' &&
+        (!this.settings.accountUuid || this.settings.accountUuid === current.uuid)
+      if (isCurrent) {
+        this.settings.accountName = account.name || this.settings.accountName
+        this.settings.accountUuid = account.uuid || this.settings.accountUuid
+        this.settings.accountToken = account.accessToken || ''
+        this.settings.accountUserType = 'mojang'
+        this.settings.playerName = account.name || this.settings.playerName
+        if (account.skinUrl) this.settings.accountSkinUrl = account.skinUrl
+        if (account.avatarUrl) this.settings.accountAvatarUrl = account.avatarUrl
       }
-      throw new Error('无效的刷新请求')
+      // 账户列表里的同一条记录同步新令牌
+      const list = Array.isArray(this.settings.accounts) ? this.settings.accounts.slice() : []
+      let changed = false
+      for (let i = 0; i < list.length; i++) {
+        const a = list[i]
+        if (a?.source !== 'microsoft') continue
+        if ((a.uuid || a.name) !== (current.uuid || current.name)) continue
+        list[i] = { ...a, name: account.name || a.name, uuid: account.uuid || a.uuid, token: account.accessToken || a.token, skinUrl: account.skinUrl || a.skinUrl }
+        changed = true
+      }
+      if (changed) this.settings.accounts = list
+
+      await this.settings.save()
+      return { account }
     })
 
+    /**
+     * 删除账户：同时清掉「当前身份」字段。
+     * 只删账户对象会留下 accountSource/accountName/accountUuid/accountToken，
+     * 结果界面上删掉的账户还显示着，启动时也还在用旧令牌。
+     */
     ipcMain.handle('auth:remove-account', async (_, provider) => {
-      if (provider === 'microsoft') {
+      const which = String(provider || '').trim()
+      let removedName = ''
+      if (which === 'microsoft') {
+        removedName = this.settings.microsoftAccount?.name || ''
         this.settings.microsoftAccount = null
-      } else if (provider === 'littleskin') {
+      } else if (which === 'littleskin' || which === 'custom') {
+        removedName = this.settings.littleSkinAccount?.name || ''
         this.settings.littleSkinAccount = null
+      }
+
+      // 删的就是当前在用账户 -> 回落到离线身份
+      if (which && this.settings.accountSource === which) {
+        if (!removedName || this.settings.accountName === removedName || !this.settings.accountName) {
+          this.settings.clearAccount()
+          this.settings.playerName = this.settings.offlineName || this.settings.playerName || 'Player'
+        }
       }
       await this.settings.save()
       return true
@@ -2032,24 +2201,52 @@ export class MainIPC {
     ipcMain.handle('avatar:refresh', async (_, payload = {}) => {
       const { AvatarService } = await import('./AvatarService.js')
       const source = payload.source || this.settings.accountSource || 'offline'
+
+      // 微软账户优先用微软令牌走完整链路；没有就退回 MC 令牌直接查档案
+      const msAccount = this.settings.microsoftAccount
+      const microsoftToken =
+        source === 'microsoft'
+          ? (payload.msAccessToken ||
+             (msAccount && (!payload.uuid || msAccount.uuid === payload.uuid) ? msAccount.msAccessToken : '') ||
+             '')
+          : ''
+      const accessToken =
+        payload.accessToken ||
+        (source === 'microsoft' && msAccount && (!payload.uuid || msAccount.uuid === payload.uuid)
+          ? msAccount.accessToken
+          : '') ||
+        this.settings.accountToken ||
+        ''
+
       const info = await AvatarService.refresh({
         source,
         uuid: payload.uuid || this.settings.accountUuid || '',
         name: payload.name || this.settings.accountName || this.settings.playerName || '',
-        accessToken: payload.accessToken || this.settings.accountToken || '',
+        accessToken,
+        msAccessToken: microsoftToken,
         apiRoot: payload.apiRoot || this.settings.accountApiRoot || this.settings.yggdrasilApiRoot || '',
         offlineSkinPath: this.settings.offlineSkinPath || ''
       })
 
-      if (info.skinPath) this.settings.accountSkinUrl = info.skinPath
-      else if (info.skinUrl) this.settings.accountSkinUrl = info.skinUrl
-      if (info.uuid) this.settings.accountUuid = info.uuid
-      if (info.name) {
-        this.settings.accountName = info.name
-        this.settings.playerName = info.name
+      // 只把结果写回"当前账户"。
+      // 之前不管刷的是谁，全都写进 accountUuid/accountName，
+      // 于是对非当前账户点「刷新头像」会把当前身份改成那个账户。
+      const targetUuid = String(payload.uuid || '').trim()
+      const isCurrent =
+        !targetUuid ||
+        !this.settings.accountUuid ||
+        this.settings.accountUuid === targetUuid
+      if (isCurrent) {
+        if (info.skinPath) this.settings.accountSkinUrl = info.skinPath
+        else if (info.skinUrl) this.settings.accountSkinUrl = info.skinUrl
+        if (info.uuid) this.settings.accountUuid = info.uuid
+        if (info.name) {
+          this.settings.accountName = info.name
+          this.settings.playerName = info.name
+        }
+        if (info.skinPath) this.settings.accountAvatarLocal = info.skinPath
+        await this.settings.save()
       }
-      if (info.skinPath) this.settings.accountAvatarLocal = info.skinPath
-      await this.settings.save()
 
       return info
     })
@@ -2845,6 +3042,12 @@ export class MainIPC {
       const timestamp = new Date().toISOString()
       console[level === 'error' ? 'error' : 'log'](`[${timestamp}] ${message}`)
     })
+
+    // 处理器全部注册完成后再静默续期微软令牌：
+    // 此时渲染层即使先发请求也已经能命中 handler，不会被续期拖住。
+    setTimeout(() => {
+      MainIPC._refreshMicrosoftQuietly().catch(() => {})
+    }, 1500)
   }
 }
 

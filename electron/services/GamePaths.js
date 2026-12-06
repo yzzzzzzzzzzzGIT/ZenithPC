@@ -171,14 +171,24 @@ export class GamePaths {
     return path.join(this.VersionDir(versionId), 'natives')
   }
 
+  /**
+   * 某个版本对应的游戏目录（.minecraft 根或 instances/<id>）。
+   *
+   * 关键：必须先按版本定位它真正所在的游戏目录（rootForVersion），
+   * 否则备用目录里的版本会被当成主用目录的版本——装模组、更新、删除
+   * 全都落在错误的目录里。版本尚未安装时 rootForVersion 会回退到 ActiveRoot，
+   * 与旧行为一致。
+   */
   static GameDirFor(versionId) {
     const id = String(versionId || '').trim()
-    // 未指定版本 或 关闭隔离：统一使用当前游戏根目录，
+    const root = this.rootForVersion(id)
+    const base = root.path || this.MinecraftRoot
+    // 未指定版本 或 关闭隔离：统一使用该目录的游戏根，
     // 避免生成 instances/（空 id）这种永远不被游戏读取的错误目录
     if (!this.VersionIsolation || !id) {
-      return this.MinecraftRoot
+      return base
     }
-    return path.join(path.join(this.MinecraftRoot, 'instances'), id)
+    return path.join(path.join(base, 'instances'), id)
   }
 
   static ModsDirFor(versionId) {
