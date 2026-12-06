@@ -607,7 +607,14 @@ async function applyOffline() {
     playerName: offlineName.value,
     accountSource: 'offline',
     accountName: '',
-    accountToken: ''
+    accountToken: '',
+    // 切到离线必须把在线身份一起清掉：
+    // 只改 source 会留下上一次在线账户的 UUID，
+    // 结果「离线令牌 + 在线 UUID」拿去启动。
+    accountUuid: '',
+    accountUserType: 'legacy',
+    accountApiRoot: '',
+    accountClientToken: ''
   })
   authStatus.value = t('account.appliedOffline')
 }
@@ -697,7 +704,11 @@ async function switchAccount(a) {
         playerName: a.name || 'Player',
         accountName: '',
         accountToken: '',
-        accountUuid: ''
+        // 上一次在线账户的 UUID / 令牌必须一起清掉，否则会用"离线身份 + 在线 UUID"启动
+        accountUuid: '',
+        accountClientToken: '',
+        accountApiRoot: '',
+        accountUserType: 'legacy'
       })
       accStatus.value = tt('accmulti.switched', { name: a.name })
       return
@@ -714,11 +725,42 @@ async function switchAccount(a) {
       playerName: a.name || store.settings.playerName
     })
     accStatus.value = tt('accmulti.switched', { name: a.name })
+    // 切回一个已经存下来的微软账户时，它的令牌可能早就过期了：
+    // 这里顺手用 refresh_token 续一次期，再拉头像。
+    if (a.source === 'microsoft') await renewMicrosoftToken()
     await refreshAvatar(true)
   } catch (e) {
     accStatus.value = tt('accmulti.loginFailed') + '：' + (e?.message || e)
   } finally {
     accBusy.value = false
+  }
+}
+
+/**
+ * 静默续期当前微软账户的令牌。
+ * 失败只在状态栏提示，不影响切换本身。
+ * @returns {Promise<boolean>} 是否续期成功
+ */
+async function renewMicrosoftToken() {
+  try {
+    const res = await window.electronAPI?.refreshToken?.('microsoft')
+    const acc = res?.account
+    if (!acc?.accessToken) return false
+    // 主进程已经写好设置，这里把账户列表里的同一条记录同步成新令牌
+    const list = (store.settings.accounts || []).slice()
+    let changed = false
+    for (let i = 0; i < list.length; i++) {
+      const it = list[i]
+      if (it?.source !== 'microsoft') continue
+      if ((it.uuid || it.name) !== (acc.uuid || acc.name)) continue
+      list[i] = { ...it, token: acc.accessToken, name: acc.name || it.name }
+      changed = true
+    }
+    if (changed) await persistSettings({ accounts: list })
+    return true
+  } catch (e) {
+    accStatus.value = tt('accmulti.loginFailed') + '：' + (e?.message || e)
+    return false
   }
 }
 function askRemove(a) {
@@ -728,16 +770,61 @@ function askRemove(a) {
 async function doRemove(a) {
   accBusy.value = true
   try {
+    const wasCurrent = isCurrentAccount(a)
     const list = accounts.value.filter((x) => accountKey(x) !== accountKey(a))
     await persistSettings({ accounts: list })
+    // 删的就是当前账户：主进程那边也要清掉凭据 / 身份字段，
+    // 否则界面上删了、启动时还在用旧令牌。
+    if (wasCurrent) {
+      try {
+        await window.electronAPI?.removeAccount?.(a.source)
+      } catch { /* 主进程清理失败不阻断列表更新 */ }
+      await persistSettings({
+        accountSource: 'offline',
+        accountName: '',
+        accountUuid: '',
+        accountToken: '',
+        accountClientToken: '',
+        accountApiRoot: '',
+        accountUserType: 'legacy',
+        playerName: store.settings.offlineName || store.settings.playerName || 'Player'
+      })
+    }
     accStatus.value = tt('accmulti.removed', { name: a.name })
     confirmKey.value = ''
   } finally {
     accBusy.value = false
   }
 }
-async function refreshAccount() {
-  await refreshAvatar(false)
+async function refreshAccount(a) {
+  // 对列表里的某个账户点「刷新头像」：只动这条记录，不能顺手改写当前身份
+  if (isCurrentAccount(a)) return refreshAvatar(false)
+  accBusy.value = true
+  try {
+    const info = await window.electronAPI?.refreshAvatar?.({
+      source: a.source || 'offline',
+      uuid: a.uuid || '',
+      name: a.name || '',
+      accessToken: a.token || '',
+      apiRoot: a.apiRoot || ''
+    })
+    const skinVal = info?.skinPath || info?.skinUrl || ''
+    if (skinVal) {
+      const list = (store.settings.accounts || []).slice()
+      for (let i = 0; i < list.length; i++) {
+        if (accountKey(list[i]) !== accountKey(a)) continue
+        list[i] = { ...list[i], skinUrl: skinVal, uuid: info?.uuid || list[i].uuid }
+      }
+      await persistSettings({ accounts: list })
+    }
+    accStatus.value = info?.error
+      ? t('account.avatarRefreshFailed', { msg: info.error })
+      : t('account.avatarRefreshed')
+  } catch (e) {
+    accStatus.value = t('account.avatarRefreshFailed', { msg: e?.message || e })
+  } finally {
+    accBusy.value = false
+  }
 }
 function toggleAddForm(kind) {
   addForm.value = addForm.value === kind ? '' : kind

@@ -485,7 +485,7 @@ export const zhExt = {
   /* ---------------- 拖入整合包 ---------------- */
   'drop.title': '导入整合包',
   'drop.importTitle': '导入整合包',
-  'drop.defaultTarget': '默认目录（.minecraft）',
+  'drop.defaultTarget': '默认（当前选中实例）',
   'drop.start': '开始导入',
   'drop.inspecting': '正在解析整合包…',
   'drop.importing': '正在导入整合包，进度见右下角下载坞…',
@@ -1028,7 +1028,7 @@ export const enExt = {
   /* ---------------- Drag-in modpack ---------------- */
   'drop.title': 'Import modpack',
   'drop.importTitle': 'Import modpack',
-  'drop.defaultTarget': 'Default folder (.minecraft)',
+  'drop.defaultTarget': 'Default (selected instance)',
   'drop.start': 'Start import',
   'drop.inspecting': 'Reading modpack…',
   'drop.importing': 'Importing modpack, see the download dock for progress…',

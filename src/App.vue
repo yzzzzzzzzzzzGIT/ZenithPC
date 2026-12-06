@@ -677,7 +677,7 @@ async function onDropFiles(e) {
     } catch {
       dropInstances.value = []
     }
-    dropTarget.value = ''
+    dropTarget.value = store.selectedVersionId || ''
     dropDialog.value = { path: filePath, info: res.info || {} }
     dropToast.value = ''
   } catch (err) {

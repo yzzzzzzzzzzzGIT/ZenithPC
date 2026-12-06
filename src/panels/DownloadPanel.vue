@@ -530,8 +530,16 @@ function rangeOf(versions) {
   return versions[versions.length - 1] + ' – ' + versions[0]
 }
 
+/**
+ * 请求序号：快速切分类 / 切来源时，先发的慢请求可能后到，
+ * 把新结果覆盖回旧的。每次发出请求自增，回来时序号不是最新的就丢弃。
+ */
+let searchSeq = 0
+let modVersionSeq = 0
+
 async function searchMods(page = 0, opts = {}) {
   const background = opts.background === true
+  const seq = ++searchSeq
   modPage.value = Math.max(0, page)
   if (!background) {
     if (!modResults.value.length) modLoading.value = true
@@ -543,9 +551,12 @@ async function searchMods(page = 0, opts = {}) {
   const offset = modPage.value * PAGE_SIZE
   const runModrinth = () => apiSearchMods({ query, gameVersion: modGameVersion.value || '', loader: modLoader.value || '', projectType: projectType.value, offset, limit: PAGE_SIZE })
   const runCurseForge = () => searchCurseForge({ classId: cfClassId.value, searchFilter: query, gameVersion: modGameVersion.value || '', modLoaderType: cfLoaderType(modLoader.value), index: offset, pageSize: PAGE_SIZE })
+  // 过期响应：只丢弃对 UI 的写入，本地缓存不写
+  const stale = () => seq !== searchSeq
   try {
     if (source.value === 'modrinth') {
       const r = await runModrinth()
+      if (stale()) return
       modResults.value = r.hits || []
       modTotal.value = r.total || 0
       modStatus.value = r.total ? t('download.results', { n: r.total }) : t('download.noResults')
@@ -553,6 +564,7 @@ async function searchMods(page = 0, opts = {}) {
     }
     if (source.value === 'curseforge') {
       const r = await runCurseForge()
+      if (stale()) return
       modResults.value = r.hits || []
       modTotal.value = r.total || 0
       if (r.unavailable) modStatus.value = tt('dl.cf.unavailable')
@@ -560,6 +572,7 @@ async function searchMods(page = 0, opts = {}) {
       return
     }
     const [mr, cf] = await Promise.all([runModrinth(), runCurseForge()])
+    if (stale()) return
     const merged = mergeBrowseResults({ modrinthHits: mr.hits || [], curseForgeHits: cf.hits || [], query: q, sort: 'downloads', limit: PAGE_SIZE })
     modResults.value = merged
     modTotal.value = (mr.total || 0) + (cf.total || 0)
@@ -567,15 +580,16 @@ async function searchMods(page = 0, opts = {}) {
     else modStatus.value = tt('dl.cf.noResults')
     mergeCrossPlatformTags(modResults.value)
   } catch (e) {
+    if (stale()) return
     if (!background) {
       modResults.value = []
       modTotal.value = 0
       modStatus.value = t('download.loadFailed', { msg: e?.message || e })
     }
   } finally {
-    if (!background) modLoading.value = false
+    if (!stale() && !background) modLoading.value = false
   }
-  if ((modResults.value || []).length) {
+  if (!stale() && (modResults.value || []).length) {
     categoryCache.set(category.value, { results: modResults.value.slice(), total: modTotal.value, status: modStatus.value })
   }
 }
@@ -636,6 +650,7 @@ function openMod(m) {
 
 async function loadModVersions() {
   if (!activeMod.value) return
+  const seq = ++modVersionSeq
   modFiles.value = []
   activeFile.value = null
   modManualUrl.value = ''
@@ -645,11 +660,14 @@ async function loadModVersions() {
     const files = isCf
       ? await getCurseForgeFiles(activeMod.value.id, { gameVersion: detailGameVersion.value || '', modLoaderType: cfLoaderType(detailLoader.value) })
       : await getModVersions(activeMod.value.id, { gameVersion: detailGameVersion.value || '', loader: detailLoader.value || '' })
+    // 切换详情页筛选项时旧请求可能后到，丢弃过期结果
+    if (seq !== modVersionSeq) return
     modFiles.value = files
     activeFile.value = files[0] || null
     if (files.length) modInstallStatus.value = isCf ? tt('dl.cf.files', { n: files.length }) : t('download.fileCount', { n: files.length })
     else modInstallStatus.value = isCf ? tt('dl.cf.noFiles') : t('download.noFiles')
   } catch (e) {
+    if (seq !== modVersionSeq) return
     modInstallStatus.value = t('download.loadFailed', { msg: e?.message || e })
   }
 }

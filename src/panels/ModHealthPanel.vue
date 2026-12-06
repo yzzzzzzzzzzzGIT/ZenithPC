@@ -277,9 +277,13 @@ async function applyUpdates(forceAll) {
   updateStatus.value = t('modupdate.applying')
   try {
     const res = await window.electronAPI?.applyModUpdates?.(instanceId.value, updates)
-    const ok = (res?.success || []).length
-    const fail = (res?.failed || []).length
+    // 主进程返回 { success: boolean, updated: [], failed: [] }
+    const okList = Array.isArray(res?.updated) ? res.updated : []
+    const failList = Array.isArray(res?.failed) ? res.failed : []
+    const ok = okList.length
+    const fail = failList.length
     updateStatus.value = t('modupdate.result', { ok, fail })
+    if (res?.error) updateStatus.value += '：' + res.error
     await checkUpdates()
   } catch (e) {
     updateStatus.value = String(e?.message || e)

@@ -202,7 +202,7 @@
             rows="1"
             @keydown.enter.exact.prevent="send"
           ></textarea>
-          <button class="ai-send-btn" :disabled="!inputText.trim() || thinking" @click="send">
+          <button class="ai-send-btn" :disabled="!inputText.trim() || busy" @click="send">
             {{ imageMode ? t('ai.generate') : t('ai.send') }}
           </button>
         </div>
@@ -328,6 +328,13 @@ watch(
 
 const inputText = ref('')
 const thinking = ref(false)
+/**
+ * 真正「正在请求 / 正在流式输出」的互斥标记。
+ * thinking 只表示「还没收到第一个字符」，收到首块后就会变 false，
+ * 拿它做并发保护等于流式期间放行——于是能再发一条，两条回复互相穿插。
+ * 互斥统一用 busy。
+ */
+const busy = ref(false)
 /** 生图模式：发送时调用图像生成接口 */
 const imageMode = ref(false)
 const msgArea = ref(null)
@@ -362,6 +369,8 @@ watch(
 function clearChat() {
   stopSpeak()
   messages.value = []
+  // 正在流式输出时清空，后续回调不能再往越界索引写
+  streamingIndex.value = -1
   try {
     localStorage.removeItem(CHAT_KEY)
   } catch {
@@ -457,7 +466,10 @@ async function streamReply(replyIndex) {
         streamingIndex.value = replyIndex
         thinking.value = false
       }
-      messages.value[replyIndex].text += delta
+      // 清空会话等操作可能已经把这条消息删掉了，越界访问会直接抛错
+      const target = messages.value[replyIndex]
+      if (!target) return
+      target.text += delta
       speaker.feed(delta)
       scrollToBottom()
     })
@@ -481,7 +493,8 @@ async function streamReply(replyIndex) {
         messages.value.push({ role: 'assistant', text: res?.error || t('ai.requestFailed') })
       }
     } else if (res && res.success === false) {
-      messages.value[replyIndex].text += '\n\n（' + (res.error || t('ai.interrupted')) + '）'
+      const target = messages.value[replyIndex]
+      if (target) target.text += '\n\n（' + (res.error || t('ai.interrupted')) + '）'
     }
   } catch (e) {
     if (!started) messages.value.push({ role: 'assistant', text: String(e?.message || e) })
@@ -504,19 +517,24 @@ async function streamReply(replyIndex) {
 
 async function send() {
   const text = inputText.value.trim()
-  if (!text || thinking.value) return
+  if (!text || busy.value) return
   if (imageMode.value) return await generateImage(text)
 
   messages.value.push({ role: 'user', text })
   inputText.value = ''
   scrollToBottom()
+  busy.value = true
   thinking.value = true
-  await streamReply(messages.value.length)
+  try {
+    await streamReply(messages.value.length)
+  } finally {
+    busy.value = false
+  }
 }
 
 /** 重新生成第 i 条助手回复（删除该条及之后，重发之前的上下文） */
 async function regenerate(i) {
-  if (thinking.value) return
+  if (busy.value) return
   const m = messages.value[i]
   if (!m || m.role !== 'assistant') return
   // 找到该回复对应的用户提问（往前找最近的 user）
@@ -528,16 +546,23 @@ async function regenerate(i) {
   stopSpeak()
   // 删除从该提问之后的所有消息，再重发
   messages.value = messages.value.slice(0, askIndex + 1)
+  busy.value = true
   thinking.value = true
-  await streamReply(messages.value.length)
+  try {
+    await streamReply(messages.value.length)
+  } finally {
+    busy.value = false
+  }
 }
 
 /** 生成图片：调用生图接口，把结果作为图片消息插入 */
 async function generateImage(prompt) {
+  if (busy.value) return
   const api = window.electronAPI
   messages.value.push({ role: 'user', text: prompt })
   inputText.value = ''
   scrollToBottom()
+  busy.value = true
   thinking.value = true
   try {
     const res = await api?.aiGenerateImage?.({ prompt })
@@ -549,6 +574,7 @@ async function generateImage(prompt) {
   } catch (e) {
     messages.value.push({ role: 'assistant', text: String(e?.message || e) })
   } finally {
+    busy.value = false
     thinking.value = false
     scrollToBottom()
   }

@@ -116,6 +116,73 @@ export class MicrosoftAuthService {
       expiresIn: mcToken.expires_in,
       userType: 'mojang',
       source: 'microsoft',
+      // 续期时必须用登录时的同一个 client id，否则 refresh_token 无效
+      clientId: cid,
+      skinUrl,
+      avatarUrl: skinUrl
+    }
+  }
+
+  /**
+   * 用 refresh_token 静默续期：
+   * Microsoft 的 accessToken 只有约 1 小时，refresh_token 长期有效，
+   * 因此第二天启动时走这里换新令牌，而不是继续用旧账户对象。
+   *
+   * @param {{refreshToken?:string, clientId?:string}} account 已保存的账户
+   * @param {string} clientId Azure 应用 client id（留空用账户里记录的 / 默认值）
+   * @returns {Promise<object>} 与 loginWithDeviceCode 同结构的账户对象
+   */
+  async refreshAccount(account = {}, clientId = '') {
+    const refreshToken = String(account?.refreshToken || '').trim()
+    if (!refreshToken) throw new Error('该账户没有 refresh token，需要重新登录')
+
+    const cid = String(clientId || account?.clientId || '').trim() || MicrosoftAuthService.CLIENT_ID
+    const endpoints = MicrosoftAuthService.endpointsOf(cid)
+
+    // 1) refresh_token -> 新的 Microsoft token
+    const body = new URLSearchParams({
+      client_id: cid,
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+      scope: MicrosoftAuthService.SCOPE
+    }).toString()
+
+    const res = await fetch(endpoints.token, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+      signal: AbortSignal.timeout(20000)
+    })
+    const msToken = await res.json().catch(() => ({}))
+    if (!msToken.access_token) {
+      throw new Error(
+        '刷新微软令牌失败：' + (msToken.error_description || msToken.error || '未返回令牌')
+      )
+    }
+
+    // 2) 走完整链路拿新的 Minecraft 令牌
+    const xbl = await this.xboxLiveAuth(msToken.access_token)
+    const xsts = await this.xstsAuth(xbl.Token)
+    const mcToken = await this.minecraftAuth(xsts)
+    const profile = await this.getProfile(mcToken.access_token)
+
+    let skinUrl = ''
+    try {
+      skinUrl = await this.getSkinUrl(profile.id)
+    } catch { /* 皮肤失败不影响续期 */ }
+
+    return {
+      ...account,
+      name: profile.name,
+      uuid: profile.id,
+      accessToken: mcToken.access_token,
+      // 微软可能轮换 refresh_token，必须用新的
+      refreshToken: msToken.refresh_token || refreshToken,
+      msAccessToken: msToken.access_token,
+      expiresIn: mcToken.expires_in,
+      userType: 'mojang',
+      source: 'microsoft',
+      clientId: cid,
       skinUrl,
       avatarUrl: skinUrl
     }

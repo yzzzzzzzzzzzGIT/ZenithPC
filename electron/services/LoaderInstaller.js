@@ -221,16 +221,25 @@ export class LoaderInstaller {
     const all = await JavaService.detectAll().catch(() => [])
     // 直接复用全局统一的 Java 版本判断逻辑，避免出现两套规则
     const requiredJava = requiredJavaFor({ inheritsFrom: gameVersion }, gameVersion)
-    
-    // 优先精确匹配所需的版本
-    const exactMatch = all.find(j => j.majorVersion === requiredJava)
-    if (exactMatch) return exactMatch.javaPath
-    
-    // 如果没有精确匹配，尝试用比它更高的版本（比如要 17 但只有 21）
-    const higherMatch = all.find(j => j.majorVersion > requiredJava)
-    if (higherMatch) return higherMatch.javaPath
 
-    // 既没有精确匹配，也没有更高版本，只能去下载
+    // 注意：detectAll() 返回的元素字段是 major（不是 majorVersion），
+    // 之前读错字段导致"明明装了对应的 Java 还是要重新下载 / 离线安装直接失败"。
+    const majors = all
+      .map((j) => ({ javaPath: j.javaPath, major: Number(j.major) || 0 }))
+      .filter((j) => j.javaPath && j.major > 0)
+
+    // 1) 精确匹配所需的版本
+    const exactMatch = majors.find((j) => j.major === requiredJava)
+    if (exactMatch) return exactMatch.javaPath
+
+    // 2) 没有精确匹配就用「比它高的版本里最小的那个」
+    //    （列表按 major 降序，直接 find 会拿到最大的那个，容易踩到过新的 Java）
+    const higher = majors
+      .filter((j) => j.major > requiredJava)
+      .sort((a, b) => a.major - b.major)
+    if (higher.length) return higher[0].javaPath
+
+    // 3) 既没有精确匹配，也没有更高版本，只能去下载
     report({ stage: 'files', stageIndex: 1, percent: 3, message: `准备 Java ${requiredJava} 环境…` })
     return await JavaService.ensureJava(requiredJava, report)
   }

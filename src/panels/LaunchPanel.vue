@@ -264,7 +264,19 @@ const errorLogs = ref('')
 const errorPayload = ref({ error: '', exitCode: null, versionId: '' })
 const showLog = ref(false)
 
-const selected = computed(() => store.versions.find((v) => v.id === store.selectedVersionId) || null)
+const selected = computed(() => {
+  // 同一个版本 id 可能同时存在于多个游戏目录里，
+  // 直接按 id find 会命中列表里第一个，可能是备用目录的那份。
+  // 先按「当前选中的目录」精确匹配，没有再退回按 id。
+  const id = store.selectedVersionId
+  if (!id) return null
+  const rid = selectedRootId.value
+  if (rid) {
+    const hit = store.versions.find((v) => v.id === id && (v.rootId || roots.value[0]?.id || '') === rid)
+    if (hit) return hit
+  }
+  return store.versions.find((v) => v.id === id) || null
+})
 
 const currentSkin = computed(() => {
   const s = store.settings

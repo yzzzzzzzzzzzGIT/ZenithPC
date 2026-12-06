@@ -141,17 +141,24 @@ export async function loadSettings() {
   if (store.settings.selectedVersionId) store.selectedVersionId = store.settings.selectedVersionId
   syncAccountFromSettings()
   setLocale(store.settings.language)
-  store.ready = true
-}
+  store.ready = true}
 
 export async function persistSettings(patch) {
+  const prevThemeId = store.settings.themeId
   Object.assign(store.settings, patch)
   // 同步当前选中版本，随设置一起持久化
   if (store.selectedVersionId) store.settings.selectedVersionId = store.selectedVersionId
   if (patch && patch.language) setLocale(patch.language)
   syncAccountFromSettings()
-  applyTheme(store.settings.themeId)
-  applyWindowChrome()
+  // 只在「真的换主题」时才套用主题默认的窗口样式。
+  // 之前每次保存设置都调 applyTheme，会把它里面
+  // settings.glassEffect / glassOpacity = 主题默认值 的赋值一起执行，
+  // 用户刚打开的（或刚关掉的）半透明开关下一次保存就被打回主题默认值。
+  if (store.settings.themeId !== prevThemeId) {
+    applyTheme(store.settings.themeId)
+  } else {
+    applyWindowChrome()
+  }
   if (!api()) return true
   try {
     // 注意：store.settings 是 Vue 的 reactive 代理，其嵌套的数组 / 对象
